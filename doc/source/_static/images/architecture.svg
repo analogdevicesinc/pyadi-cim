@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="adicim-diagram no-background" viewBox="0 0 820 470" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14">
+  <title>How pyadi-cim is put together</title>
+  <style>
+    .box    { fill: currentColor; fill-opacity: 0.05; stroke: currentColor; stroke-opacity: 0.4; }
+    .pkg    { fill: #2d7ff9; fill-opacity: 0.10; stroke: #2d7ff9; stroke-opacity: 0.9; stroke-width: 1.5; }
+    .name   { fill: currentColor; font-weight: 600; }
+    .what   { fill: currentColor; fill-opacity: 0.75; font-size: 13px; }
+    .mono   { font-family: 'JetBrains Mono', 'Fira Mono', Consolas, monospace; font-size: 12.5px; fill: currentColor; fill-opacity: 0.85; }
+    .edge   { fill: none; stroke: currentColor; stroke-opacity: 0.6; stroke-width: 1.5; }
+    .dash   { fill: none; stroke: currentColor; stroke-opacity: 0.45; stroke-width: 1.2; stroke-dasharray: 5 4; }
+    .tip    { fill: currentColor; fill-opacity: 0.6; }
+    .label  { fill: currentColor; fill-opacity: 0.7; font-size: 12.5px; font-style: italic; }
+  </style>
+  <defs>
+    <marker id="adicim-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path class="tip" d="M0,0 L10,5 L0,10 z"/>
+    </marker>
+  </defs>
+
+  <!-- caller -->
+  <rect class="box" x="290" y="14" width="240" height="46" rx="6"/>
+  <text class="name" x="410" y="42" text-anchor="middle">Your Python code</text>
+  <path class="edge" d="M410,60 V100" marker-end="url(#adicim-arrow)"/>
+
+  <!-- the package -->
+  <rect class="pkg" x="40" y="102" width="740" height="118" rx="8"/>
+  <text class="name" x="60" y="128">adicim</text>
+  <text class="what" x="118" y="128">the Python package</text>
+
+  <rect class="box" x="60" y="142" width="330" height="62" rx="6"/>
+  <text class="name" x="76" y="166">Commands</text>
+  <text class="mono" x="76" y="190">init · Workspace · run · make</text>
+
+  <rect class="box" x="430" y="142" width="330" height="62" rx="6"/>
+  <text class="name" x="446" y="166">Manifests</text>
+  <text class="mono" x="446" y="190">load_manifest · list_targets · validate</text>
+
+  <!-- how each half reaches cim -->
+  <path class="edge" d="M225,204 V272" marker-end="url(#adicim-arrow)"/>
+  <text class="label" x="237" y="244">runs a separate process</text>
+  <path class="edge" d="M595,204 V272" marker-end="url(#adicim-arrow)"/>
+  <text class="label" x="607" y="244">calls in-process</text>
+
+  <rect class="box" x="60" y="274" width="330" height="70" rx="6"/>
+  <text class="name" x="76" y="301">cim executable</text>
+  <text class="what" x="76" y="325">installed into the environment's bin/</text>
+
+  <rect class="box" x="430" y="274" width="330" height="70" rx="6"/>
+  <text class="name" x="446" y="301">adicim._native extension</text>
+  <text class="what" x="446" y="325">cim's own library, compiled for Python</text>
+
+  <!-- one source -->
+  <path class="dash" d="M225,400 V346" marker-end="url(#adicim-arrow)"/>
+  <path class="dash" d="M595,400 V346" marker-end="url(#adicim-arrow)"/>
+  <text class="label" x="410" y="378" text-anchor="middle">both built from</text>
+  <rect class="box" x="60" y="402" width="700" height="54" rx="6"/>
+  <text class="name" x="76" y="434">cim source</text>
+  <text class="what" x="170" y="434">one pinned commit, so the two halves always agree</text>
+</svg>

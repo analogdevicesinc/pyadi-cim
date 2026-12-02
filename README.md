@@ -18,6 +18,8 @@ pip install pyadi-cim
 
 The import name is `adicim`. Python 3.10 or newer; no Python dependencies.
 
+Documentation: <https://tfcollins.github.io/pyadi-cim/>
+
 ## Commands
 
 ```python
@@ -181,7 +183,8 @@ cim is vendored as a git submodule in `vendor/cim`. The wheel's `cim` executable
 the `adicim._native` extension are both built from it.
 
 ```console
-git clone --recurse-submodules <this repo>
+git clone --recurse-submodules https://github.com/tfcollins/pyadi-cim.git
+cd pyadi-cim
 uv venv && uv pip install -e '.[dev]'
 pytest                 # unit, native and integration tests; no network needed
 uv build --wheel       # dist/pyadi_cim-<version>-cp310-abi3-<platform>.whl
@@ -196,6 +199,13 @@ To move to a newer cim: check out the new commit in `vendor/cim`, copy
 binding dependencies, bump `version` in `pyproject.toml`, then run the tests.
 `tests/integration/test_drift.py` fails if a wrapped flag no longer exists, and the
 manifest classes fail loudly on any field cim has added.
+
+The documentation is a Sphinx site in `doc/`:
+
+```console
+uv pip install -r doc/requirements.txt
+make -C doc html SPHINXOPTS="-W --keep-going"
+```
 
 ## License
 

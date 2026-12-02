@@ -7,7 +7,8 @@ on:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # Never cut a run on main short: it publishes the documentation.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   lint:
@@ -53,6 +54,12 @@ jobs:
         run: |
           python -m pip install build
           python -m build --wheel
+      - name: Keep the wheel for the docs job
+        if: matrix.python == '3.10'
+        uses: actions/upload-artifact@v4
+        with:
+          name: wheel-linux
+          path: dist/*.whl
       - name: Install wheel
         run: python -m pip install dist/*.whl pytest packaging
       - name: Bundled cim
@@ -60,3 +67,45 @@ jobs:
       - name: Tests
         # Run against the installed wheel: src/ is not on sys.path.
         run: python -m pytest
+
+  docs:
+    name: Sphinx docs (cosmic theme)
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/download-artifact@v4
+        with:
+          name: wheel-linux
+          path: dist
+      - name: Install the package and doc dependencies
+        # The API reference imports adicim, so the docs need the built wheel.
+        run: python -m pip install dist/*.whl -r doc/requirements.txt
+      - name: Build (warnings are errors)
+        run: make -C doc html SPHINXOPTS="-W --keep-going"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: docs-html
+          path: doc/build/html
+          include-hidden-files: true   # .nojekyll
+
+  docs-deploy:
+    name: Publish docs to GitHub Pages
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: docs
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write   # push to the gh-pages branch
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: docs-html
+          path: html
+      - uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./html
+          force_orphan: true

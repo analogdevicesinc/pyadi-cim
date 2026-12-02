@@ -26,6 +26,8 @@ test = ["pytest>=8", "packaging"]
 dev = ["pytest>=8", "packaging", "ruff>=0.8"]
 
 [project.urls]
+Documentation = "https://tfcollins.github.io/pyadi-cim/"
+Repository = "https://github.com/tfcollins/pyadi-cim"
 cim = "https://github.com/analogdevicesinc/cim"
 
 [tool.setuptools]
