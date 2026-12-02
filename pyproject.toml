@@ -51,6 +51,29 @@ target = "cim"
 path = "vendor/cim/dsdk-cli/Cargo.toml"
 cargo-manifest-args = ["--locked"]
 
+# One abi3 wheel per platform: build with the oldest supported CPython only.
+[tool.cibuildwheel]
+build = "cp310-*"
+skip = "*-musllinux_*"
+archs = "auto64"
+build-frontend = "build"
+test-requires = "pytest"
+test-command = "cim --version && pytest {project}/tests"
+
+[tool.cibuildwheel.linux]
+# The build runs in a manylinux container as a different user than the one that
+# checked the tree out. Without these two git settings cim's build script cannot
+# read its own commit ("unknown") or reports the copied tree as modified ("-dirty").
+before-all = [
+    "curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal",
+    "git config --global --add safe.directory '*'",
+    "git -C {project}/vendor/cim update-index --refresh || true",
+]
+environment = { PATH = "$HOME/.cargo/bin:$PATH" }
+
+[tool.cibuildwheel.macos]
+environment = { MACOSX_DEPLOYMENT_TARGET = "11.0" }
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 markers = ["network: needs network access (deselected by default)"]
