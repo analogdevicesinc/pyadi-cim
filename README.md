@@ -20,6 +20,14 @@ The import name is `adicim`. Python 3.10 or newer; no Python dependencies.
 
 Documentation: <https://tfcollins.github.io/pyadi-cim/>
 
+pyadi-cim is not on PyPI yet. Until its first release, install the newest
+development build, which is rebuilt from `main` on every push and kept on the
+[`development` release](https://github.com/tfcollins/pyadi-cim/releases/tag/development):
+
+```console
+pip install --pre --no-index --find-links https://github.com/tfcollins/pyadi-cim/releases/expanded_assets/development pyadi-cim
+```
+
 ## Commands
 
 ```python

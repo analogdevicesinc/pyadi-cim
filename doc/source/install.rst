@@ -15,6 +15,25 @@ Installing also places the ``cim`` executable next to ``python`` in the environm
 
    cim --version
 
+Development builds
+------------------
+
+pyadi-cim is not on PyPI yet. Until its first release, install the newest
+development build:
+
+.. code-block:: console
+
+   pip install --pre --no-index --find-links https://github.com/tfcollins/pyadi-cim/releases/expanded_assets/development pyadi-cim
+
+Every push to ``main`` builds wheels for all supported platforms and replaces the
+files on the `development release
+<https://github.com/tfcollins/pyadi-cim/releases/tag/development>`__. Each build
+has its own version, ``X.Y.Z.devN``, where ``N`` counts the commits on ``main``, so
+running the command again with ``--upgrade`` moves to the newest build.
+
+``--no-index`` keeps pip from looking anywhere but that release. The package has no
+Python dependencies, so nothing else is needed.
+
 Platforms
 ---------
 
