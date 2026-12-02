@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import dataclasses
 import shutil
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -286,3 +288,53 @@ def test_real_datax_manifests_load_without_unknown_fields():
             deps = (DATAX / target.manifest_path).parent / name
             if deps.exists():
                 loader(deps)
+
+
+def test_a_phase_with_only_dependencies_survives_a_round_trip(tmp_path):
+    """`envsetup: {depends_on: [...]}` with no commands is common in real manifests."""
+    path = tmp_path / "sdk.yml"
+    path.write_text("envsetup:\n  depends_on:\n    - install-toolchain\n    - install-venv\n")
+    manifest = adicim.load_manifest(path)
+    assert manifest.envsetup == adicim.Phase(
+        commands=(), depends_on=("install-toolchain", "install-venv")
+    )
+    assert adicim.Manifest.from_dict(manifest.to_dict()) == manifest
+    path.write_text(adicim.dump_manifest(manifest))
+    assert adicim.load_manifest(path) == manifest
+
+
+def test_fixture_manifest_has_a_dependency_only_phase(base):
+    """Keeps that form inside the round-trip tests above, which CI always runs."""
+    assert base.flash == adicim.Phase(commands=(), depends_on=("build",))
+
+
+def test_circular_extends_is_an_error_not_a_crash(tmp_path):
+    overlays = tmp_path / ".cim" / "target-overlays"
+    overlays.mkdir(parents=True)
+    (tmp_path / "sdk.yml").write_text("extends: a\n")
+    (overlays / "a-sdk.yml").write_text("extends: b\n")
+    (overlays / "b-sdk.yml").write_text("extends: a\n")
+    # In a child process: without the guard cim recurses until the interpreter dies.
+    probe = (
+        "import sys, adicim\n"
+        "try:\n"
+        "    adicim.load_manifest(sys.argv[1])\n"
+        "except adicim.ManifestError as exc:\n"
+        "    print('ManifestError:', exc)\n"
+    )
+    result = subprocess.run(
+        [sys.executable, "-c", probe, str(tmp_path / "sdk.yml")], capture_output=True, text=True
+    )
+    assert result.returncode == 0, f"interpreter died with {result.returncode}"
+    assert "ManifestError:" in result.stdout
+    assert "circular" in result.stdout.lower()
+
+
+def test_a_single_string_is_not_silently_split_into_characters():
+    with pytest.raises(TypeError, match="build"):
+        adicim.GitRepo(name="a", url="u", commit="c", build="make all")  # type: ignore[arg-type]
+
+
+def test_lists_are_accepted_where_tuples_are_stored():
+    repo = adicim.GitRepo(name="a", url="u", commit="c", build=["make", "make install"])  # type: ignore[arg-type]
+    assert repo.build == ("make", "make install")

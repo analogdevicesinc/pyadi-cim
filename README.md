@@ -42,7 +42,14 @@ Its methods are `makefile`, `update`, `foreach`, `add`, `install_os_deps`,
 `install_pip`, `install_toolchains`, `install_tools` and `make`. Keyword arguments
 mirror cim's long flags (`include_group=["kernel"]` is `--include-group kernel`).
 
-Anything without a typed wrapper goes through `run`:
+`make` takes the same output options as the cim commands; any other keyword is a
+make variable. A variable named like an option goes in `variables={...}`.
+
+cim exits 0 for some failures, such as running outside a workspace or with an
+`sdk.yml` that does not parse. The typed `Workspace` methods check for those before
+running and raise, so a returned result means the command ran in a real workspace.
+
+Anything without a typed wrapper goes through `run`, which checks nothing:
 
 ```python
 ws.run("docs", "build", "--format", "html")
@@ -78,7 +85,12 @@ command never waits on a prompt.
 1. the `cim=` argument, where given;
 2. the `ADICIM_CIM_BIN` environment variable;
 3. the executable installed with this package;
-4. `cim` on `PATH`.
+4. `cim` on `PATH`, only if it reports the same cim version and commit this
+   package was built for.
+
+A different cim on `PATH` is refused with an error that names it, because an older
+cim may not accept the options this package passes. Set `ADICIM_CIM_BIN` to use it
+anyway.
 
 `adicim.cim_version()` returns its version, SHA-256 and commit.
 
@@ -148,9 +160,10 @@ The executable lands in the same `bin/` directory as `python`, so existing calls
   merge it yourself with `apply_overlay(base, derived)`.
 - **`foreach` does not raise on a failing command.** cim prints the failure and
   exits 0. Use `capture=True` and read the output when it matters.
-- **`add` guards the manifest.** The bundled cim can run a new entry into the next
-  section of `sdk.yml` when no blank line follows `gits:`. `Workspace.add` re-reads
-  the file afterwards, restores it if it no longer parses, and raises `CimError`.
+- **`add` checks cim's edit.** cim edits `sdk.yml` as text and reports success
+  either way; the bundled cim can put the new entry in the wrong place.
+  `Workspace.add` re-reads the file, and if the repository is not in `gits` or
+  anything else changed, it restores the file and raises `CimError`.
 - **Commands run the executable.** Only manifest handling is in-process.
 - **No wheels for musl or 32-bit ARM.** Linux x86_64 and aarch64 (glibc), macOS
   x86_64 and arm64, Windows x86_64.

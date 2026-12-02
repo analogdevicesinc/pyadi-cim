@@ -149,6 +149,33 @@ def test_add_never_leaves_an_unreadable_manifest(ws):
         assert [g.name for g in ws.manifest.gits] == ["repo_a", "repo_b", "extra"]
 
 
+def test_add_into_the_wrong_section_is_caught(ws):
+    """cim inserts at the first `gits:` it finds, which can be `depends_on_gits:`."""
+    original = ws.manifest_path.read_text()
+    tricky = (
+        "install:\n  - name: step\n    commands:\n      - echo hi\n"
+        "    depends_on_gits:\n      - repo_a\n\n" + original
+    )
+    ws.manifest_path.write_text(tricky)
+    before = ws.manifest
+    try:
+        ws.add("extra", "https://example.com/extra.git", "v1", capture=True)
+    except adicim.CimError as exc:
+        assert "restored" in str(exc)
+        assert ws.manifest_path.read_text() == tricky
+        assert ws.manifest == before
+    else:  # a cim that inserts in the right place
+        assert [g.name for g in ws.manifest.gits] == ["repo_a", "repo_b", "extra"]
+        assert ws.manifest.install == before.install
+
+
+def test_cim_reports_success_outside_a_workspace(real_cim, cim_env, tmp_path):
+    """The reason the typed commands check for a workspace themselves."""
+    result = adicim.run("makefile", cwd=tmp_path, cim=real_cim, env=cim_env, capture=True)
+    assert result.returncode == 0
+    assert not (tmp_path / "Makefile").exists()
+
+
 def test_list_targets_and_versions_from_a_source(real_cim, cim_env, manifest_source):
     assert adicim.list_targets(source=str(manifest_source), cim=real_cim, env=cim_env) == ["demo"]
     assert [t.name for t in adicim.list_targets(manifest_source)] == ["demo"]

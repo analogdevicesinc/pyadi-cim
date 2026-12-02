@@ -6,6 +6,7 @@ import subprocess
 import pytest
 
 import adicim
+from tests.conftest import posix_only
 
 
 def test_run_passes_args_cwd_and_closes_stdin(fake_cim, tmp_path):
@@ -88,6 +89,7 @@ def test_missing_binary_raises_not_found(tmp_path):
         adicim.run("makefile", cim=tmp_path / "no-such-cim")
 
 
+@posix_only
 def test_timeout_raises_cim_error(tmp_path):
     sleeper = tmp_path / "cim"
     sleeper.write_text("#!/bin/sh\nsleep 5\n")
@@ -102,3 +104,23 @@ def test_missing_working_directory_is_reported_as_such(fake_cim, tmp_path):
         adicim.run("makefile", cwd=tmp_path / "no-such-workspace")
     assert not isinstance(excinfo.value, adicim.CimNotFoundError)
     assert fake_cim.calls == []
+
+
+@posix_only
+def test_output_that_is_not_utf8_does_not_crash(tmp_path):
+    """git and build tools print whatever bytes they like; the command already ran."""
+    noisy = tmp_path / "cim"
+    noisy.write_text("#!/bin/sh\nprintf 'caf\\351 \\377\\376 ok\\n'\nprintf 'err \\377\\n' >&2\n")
+    noisy.chmod(0o755)
+    result = adicim.run("update", cim=noisy, capture=True)
+    assert result.stdout.endswith("ok\n")
+    assert result.stderr.startswith("err")
+
+
+@posix_only
+def test_relative_binary_path_survives_a_different_cwd(fake_cim, tmp_path, monkeypatch):
+    monkeypatch.chdir(fake_cim.path.parent)
+    other = tmp_path / "elsewhere"
+    other.mkdir()
+    adicim.run("makefile", cim="./cim", cwd=other)
+    assert fake_cim.last["cwd"] == str(other.resolve())

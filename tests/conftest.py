@@ -20,6 +20,9 @@ record = {{
 }}
 with open(os.environ["FAKE_CIM_LOG"], "a") as fh:
     fh.write(json.dumps(record) + "\\n")
+# Only inside a workspace, as the real `cim makefile` does: never in the caller's cwd.
+if os.environ.get("FAKE_CIM_WRITE") and os.path.exists(".workspace"):
+    open(os.environ["FAKE_CIM_WRITE"], "w").write("# written by fake cim\\n")
 sys.stdout.write(os.environ.get("FAKE_CIM_STDOUT", ""))
 sys.stderr.write(os.environ.get("FAKE_CIM_STDERR", ""))
 sys.exit(int(os.environ.get("FAKE_CIM_RC", "0")))
@@ -54,10 +57,20 @@ def fake_cim(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> FakeCim:
     log = tmp_path / "fake_cim.log"
     monkeypatch.setenv("FAKE_CIM_LOG", str(log))
     monkeypatch.setenv("ADICIM_CIM_BIN", str(exe))
-    for name in ("FAKE_CIM_RC", "FAKE_CIM_STDOUT", "FAKE_CIM_STDERR"):
+    for name in ("FAKE_CIM_RC", "FAKE_CIM_STDOUT", "FAKE_CIM_STDERR", "FAKE_CIM_WRITE"):
         monkeypatch.delenv(name, raising=False)
     return FakeCim(exe, log)
 
+
+def make_workspace(path: Path, manifest: str = "gits: []\n") -> Path:
+    """The least a directory needs for adicim to treat it as a workspace."""
+    path.mkdir(parents=True, exist_ok=True)
+    (path / ".workspace").write_text("workspace_version: '1'\n")
+    (path / "sdk.yml").write_text(manifest)
+    return path
+
+
+posix_only = pytest.mark.skipif(sys.platform == "win32", reason="uses a POSIX shell script")
 
 FIXTURES = Path(__file__).parent / "fixtures"
 

@@ -8,8 +8,12 @@ on:
     paths:
       - pyproject.toml
       - setup.cfg
+      - MANIFEST.in
       - Cargo.*
       - native/**
+      - src/**
+      - tests/**
+      - vendor/cim        # the submodule pointer: a cim bump must rebuild wheels
       - .gitmodules
       - .github/workflows/wheels.yml
 

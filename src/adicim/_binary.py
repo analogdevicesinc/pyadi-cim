@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import functools
 import os
 import re
 import shutil
+import subprocess
 import sys
-import sysconfig
 from dataclasses import dataclass
+from importlib.metadata import PackageNotFoundError, distribution
 from pathlib import Path
 
 from .errors import CimError, CimNotFoundError
@@ -30,30 +32,61 @@ class CimVersion:
     commit: str
 
 
-def _script_dirs() -> list[Path]:
-    """Directories where pip may have installed the bundled executable, best first."""
-    candidates = [sysconfig.get_path("scripts")]
-    # `pip install --user`
-    user_scheme = _user_scheme()
-    if user_scheme:
-        candidates.append(sysconfig.get_path("scripts", scheme=user_scheme))
-    # `pip install --target DIR` puts scripts in DIR/bin next to the package.
-    candidates.append(str(Path(__file__).resolve().parent.parent / "bin"))
-    seen: list[Path] = []
-    for candidate in candidates:
-        if candidate and Path(candidate) not in seen:
-            seen.append(Path(candidate))
-    return seen
+def bundled_cim() -> Path | None:
+    """The executable this distribution installed, or ``None`` if it is not there.
 
-
-def _user_scheme() -> str | None:
-    if hasattr(sysconfig, "get_preferred_scheme"):
-        return sysconfig.get_preferred_scheme("user")
-    return None  # pragma: no cover
+    The path comes from the distribution's own record of installed files, so it
+    is right for virtualenv, ``--user`` and ``--target`` installs alike, and can
+    never be a different cim that merely sits in a neighbouring ``bin`` directory.
+    """
+    try:
+        files = distribution("pyadi-cim").files or []
+    except PackageNotFoundError:
+        return None
+    for entry in files:
+        if entry.name == EXE_NAME:
+            path = Path(entry.locate()).resolve()
+            if _is_executable(path):
+                return path
+    return None
 
 
 def _is_executable(path: Path) -> bool:
     return path.is_file() and os.access(path, os.X_OK)
+
+
+def _report_version(path: Path) -> CimVersion | None:
+    """What ``path --version`` reports, or ``None`` if it is not a working cim."""
+    try:
+        result = subprocess.run(
+            [str(path), "--version"],
+            stdin=subprocess.DEVNULL,
+            capture_output=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=60,
+            check=False,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return _parse_version(result.stdout)
+
+
+@functools.lru_cache(maxsize=8)
+def _path_mismatch(path: str, _mtime_ns: int, _size: int) -> str | None:
+    """Why a cim found on PATH must not be used; ``None`` if it matches this package."""
+    from .manifest import CIM_COMMIT, CIM_VERSION
+
+    found = _report_version(Path(path))
+    if found is None:
+        return "it did not answer --version"
+    same_commit = CIM_COMMIT == "unknown" or found.commit == CIM_COMMIT
+    if found.version == CIM_VERSION and same_commit:
+        return None
+    return (
+        f"it is cim {found.version} ({found.commit}), and this package was built for "
+        f"cim {CIM_VERSION} ({CIM_COMMIT})"
+    )
 
 
 def find_cim_bin(cim: str | os.PathLike[str] | None = None) -> Path:
@@ -63,34 +96,44 @@ def find_cim_bin(cim: str | os.PathLike[str] | None = None) -> Path:
 
     1. ``cim``, when given: an explicit path.
     2. The ``ADICIM_CIM_BIN`` environment variable.
-    3. The executable installed with this package (the environment's scripts directory).
-    4. ``cim`` on ``PATH``.
+    3. The executable installed with this package.
+    4. ``cim`` on ``PATH``, only if it is the same cim version and commit this
+       package was built for.
 
     Raises :class:`CimNotFoundError` when nothing usable is found. An explicit
     path or environment variable that does not point at an executable is an
-    error; it is never silently replaced by a different ``cim``.
+    error; it is never silently replaced by a different ``cim``. A different
+    cim on ``PATH`` is refused too, because it may not accept the options this
+    package passes: name it with ``ADICIM_CIM_BIN`` to use it anyway.
     """
     if cim is not None:
-        path = Path(cim)
+        path = Path(cim).absolute()
         if not _is_executable(path):
             raise CimNotFoundError(f"cim executable not found or not executable: {path}")
         return path
 
     from_env = os.environ.get(ENV_VAR)
     if from_env:
-        path = Path(from_env)
+        path = Path(from_env).absolute()
         if not _is_executable(path):
             raise CimNotFoundError(f"{ENV_VAR}={from_env} does not point at an executable file")
         return path
 
-    for directory in _script_dirs():
-        path = directory / EXE_NAME
-        if _is_executable(path):
-            return path
+    bundled = bundled_cim()
+    if bundled is not None:
+        return bundled
 
     on_path = shutil.which("cim")
     if on_path:
-        return Path(on_path)
+        path = Path(on_path).absolute()
+        stat = path.stat()
+        mismatch = _path_mismatch(str(path), stat.st_mtime_ns, stat.st_size)
+        if mismatch is None:
+            return path
+        raise CimNotFoundError(
+            f"the cim installed with pyadi-cim is missing, and {path} was not used because "
+            f"{mismatch}. Reinstall pyadi-cim, or set {ENV_VAR}={path} to use that cim anyway"
+        )
 
     raise CimNotFoundError(
         f"no cim executable found: reinstall pyadi-cim, set {ENV_VAR}, or put cim on PATH"
@@ -103,12 +146,17 @@ _VERSION_RE = re.compile(
 )
 
 
+def _parse_version(output: str) -> CimVersion | None:
+    match = _VERSION_RE.search(output)
+    return CimVersion(**match.groupdict()) if match else None
+
+
 def cim_version(cim: str | os.PathLike[str] | None = None) -> CimVersion:
     """Run ``cim --version`` and return what it reports."""
     from ._run import run
 
     result = run("--version", cim=cim, capture=True)
-    match = _VERSION_RE.search(result.stdout)
-    if not match:
+    version = _parse_version(result.stdout)
+    if version is None:
         raise CimError(f"could not parse `cim --version` output: {result.stdout!r}")
-    return CimVersion(**match.groupdict())
+    return version

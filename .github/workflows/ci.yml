@@ -54,7 +54,7 @@ jobs:
           python -m pip install build
           python -m build --wheel
       - name: Install wheel
-        run: python -m pip install dist/*.whl pytest
+        run: python -m pip install dist/*.whl pytest packaging
       - name: Bundled cim
         run: cim --version
       - name: Tests

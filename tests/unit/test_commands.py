@@ -9,6 +9,7 @@ from pathlib import Path
 import pytest
 
 import adicim
+from tests.conftest import make_workspace, posix_only
 
 
 def test_init_matches_the_call_pyadi_dt_makes_today(fake_cim, tmp_path):
@@ -98,7 +99,8 @@ def test_init_failure_raises_and_returns_no_workspace(fake_cim, tmp_path, monkey
 
 def test_init_forwards_runner_options(fake_cim, tmp_path, monkeypatch):
     monkeypatch.setenv("FAKE_CIM_STDOUT", "cloning\n")
-    (tmp_path / "ws").mkdir()  # the fake cim does not create it
+    make_workspace(tmp_path / "ws")  # the fake cim does not create it
+    monkeypatch.setenv("FAKE_CIM_WRITE", "Makefile")
     with open(tmp_path / "log.txt", "w+") as fh:
         ws = adicim.init("t", workspace=tmp_path / "ws", stdout=fh, env={"FAKE_CIM_MARKER": "m"})
         fh.seek(0)
@@ -110,10 +112,9 @@ def test_init_forwards_runner_options(fake_cim, tmp_path, monkeypatch):
 
 
 @pytest.fixture
-def ws(fake_cim, tmp_path) -> adicim.Workspace:
-    path = tmp_path / "ws"
-    path.mkdir()
-    return adicim.Workspace(path)
+def ws(fake_cim, tmp_path, monkeypatch) -> adicim.Workspace:
+    monkeypatch.setenv("FAKE_CIM_WRITE", "Makefile")
+    return adicim.Workspace(make_workspace(tmp_path / "ws"))
 
 
 def test_workspace_commands_run_inside_the_workspace(fake_cim, ws):
@@ -124,8 +125,8 @@ def test_workspace_commands_run_inside_the_workspace(fake_cim, ws):
 
 def test_workspace_uses_explicit_binary(fake_cim, tmp_path, monkeypatch):
     monkeypatch.delenv("ADICIM_CIM_BIN")
-    path = tmp_path / "ws2"
-    path.mkdir()
+    monkeypatch.setenv("FAKE_CIM_WRITE", "Makefile")
+    path = make_workspace(tmp_path / "ws2")
     adicim.Workspace(path, cim=fake_cim.path).makefile()
     assert fake_cim.last["argv"] == ["makefile"]
 
@@ -188,8 +189,10 @@ def test_foreach(fake_cim, ws):
     ]
 
 
-def test_add(fake_cim, ws):
-    ws.add("libiio", "https://github.com/analogdevicesinc/libiio.git", "v0.26")
+def test_add_builds_the_right_command(fake_cim, ws):
+    """The fake cim reports success without touching sdk.yml: that must not pass as an add."""
+    with pytest.raises(adicim.CimError, match="libiio"):
+        ws.add("libiio", "https://github.com/analogdevicesinc/libiio.git", "v0.26")
     assert fake_cim.last["argv"] == [
         "add",
         "--name",
@@ -199,6 +202,59 @@ def test_add(fake_cim, ws):
         "--commit",
         "v0.26",
     ]
+
+
+def test_add_refuses_a_name_that_is_already_there(fake_cim, tmp_path):
+    ws = adicim.Workspace(
+        make_workspace(tmp_path / "w", "gits:\n  - name: a\n    url: u\n    commit: c\n")
+    )
+    with pytest.raises(adicim.CimError, match="already"):
+        ws.add("a", "https://example.com/other.git", "main")
+    assert fake_cim.calls == []
+
+
+@pytest.mark.parametrize(
+    "call",
+    [
+        lambda ws: ws.makefile(),
+        lambda ws: ws.update(),
+        lambda ws: ws.foreach("true"),
+        lambda ws: ws.add("n", "u", "c"),
+        lambda ws: ws.install_pip(),
+        lambda ws: ws.install_toolchains(),
+        lambda ws: ws.install_os_deps(),
+        lambda ws: ws.install_tools(all=True),
+    ],
+)
+def test_typed_commands_refuse_a_directory_that_is_not_a_workspace(fake_cim, tmp_path, call):
+    """cim prints 'Not in a workspace' and exits 0; the wrapper must not report success."""
+    plain = tmp_path / "plain"
+    plain.mkdir()
+    with pytest.raises(adicim.CimError, match="not a cim workspace"):
+        call(adicim.Workspace(plain))
+    assert fake_cim.calls == []
+
+
+@pytest.mark.parametrize("call", [lambda ws: ws.makefile(), lambda ws: ws.update()])
+def test_commands_refuse_an_unreadable_manifest(fake_cim, tmp_path, call):
+    """cim exits 0 when sdk.yml does not parse; the wrapper must raise instead."""
+    ws = adicim.Workspace(make_workspace(tmp_path / "w", "gits:\n  - name: only-a-name\n"))
+    with pytest.raises(adicim.ManifestError):
+        call(ws)
+    assert fake_cim.calls == []
+
+
+def test_makefile_that_writes_nothing_is_an_error(fake_cim, tmp_path):
+    ws = adicim.Workspace(make_workspace(tmp_path / "w"))  # fake cim writes no Makefile here
+    with pytest.raises(adicim.CimError, match="Makefile"):
+        ws.makefile()
+
+
+def test_workspace_run_stays_an_unchecked_escape_hatch(fake_cim, tmp_path):
+    plain = tmp_path / "plain"
+    plain.mkdir()
+    adicim.Workspace(plain).run("config", "--list")
+    assert fake_cim.last["argv"] == ["config", "--list"]
 
 
 def test_install_os_deps_never_prompts(fake_cim, ws):
@@ -284,32 +340,60 @@ def test_command_failure_inside_workspace(fake_cim, ws, monkeypatch):
     assert excinfo.value.returncode == 4
 
 
-def test_make_runs_make_with_variables(ws, tmp_path, monkeypatch):
-    log = tmp_path / "make.log"
+def _fake_make(tmp_path, monkeypatch, body: str) -> Path:
     fake_make = tmp_path / "makebin" / "make"
     fake_make.parent.mkdir()
-    fake_make.write_text(
-        f"#!{sys.executable}\nimport json, os, sys\n"
-        f"open({str(log)!r}, 'w').write(json.dumps({{'argv': sys.argv[1:], 'cwd': os.getcwd()}}))\n"
-    )
+    fake_make.write_text(f"#!{sys.executable}\n{body}")
     fake_make.chmod(0o755)
     monkeypatch.setenv("PATH", f"{fake_make.parent}:/usr/bin:/bin")
-    ws.make("sdk-build", jobs=8, KERNEL_RELEASE="2026_R1", KERNEL_OUTPUT=Path("/tmp/out"))
-    call = json.loads(log.read_text())
+    return fake_make
+
+
+RECORD_ARGV = (
+    "import json, os, sys\nprint(json.dumps({'argv': sys.argv[1:], 'cwd': os.getcwd()}))\n"
+)
+
+
+@posix_only
+def test_make_runs_make_with_variables(ws, tmp_path, monkeypatch):
+    _fake_make(tmp_path, monkeypatch, RECORD_ARGV)
+    result = ws.make(
+        "sdk-build", jobs=8, capture=True, KERNEL_RELEASE="2026_R1", KERNEL_OUTPUT=Path("/tmp/out")
+    )
+    call = json.loads(result.stdout)
     assert call["argv"] == ["-j8", "sdk-build", "KERNEL_RELEASE=2026_R1", "KERNEL_OUTPUT=/tmp/out"]
     assert call["cwd"] == str(ws.path.resolve())
 
 
+@posix_only
+def test_make_runner_options_are_not_make_variables(ws, tmp_path, monkeypatch):
+    """capture=, timeout=, check= ... steer the run; they must never reach make."""
+    _fake_make(tmp_path, monkeypatch, RECORD_ARGV)
+    result = ws.make("all", capture=True, timeout=30, check=False)
+    assert json.loads(result.stdout)["argv"] == ["all"]
+
+
+@posix_only
+def test_make_variables_mapping_allows_any_name(ws, tmp_path, monkeypatch):
+    _fake_make(tmp_path, monkeypatch, RECORD_ARGV)
+    result = ws.make("all", capture=True, variables={"capture": "yes", "V": 1}, W=2)
+    assert json.loads(result.stdout)["argv"] == ["all", "capture=yes", "V=1", "W=2"]
+
+
+@posix_only
 def test_make_failure_raises_command_error(ws, tmp_path, monkeypatch):
-    fake_make = tmp_path / "makebin" / "make"
-    fake_make.parent.mkdir()
-    fake_make.write_text("#!/bin/sh\nexit 2\n")
-    fake_make.chmod(0o755)
-    monkeypatch.setenv("PATH", f"{fake_make.parent}:/usr/bin:/bin")
+    _fake_make(tmp_path, monkeypatch, "import sys\nsys.exit(2)\n")
     with pytest.raises(adicim.CimCommandError) as excinfo:
         ws.make("sdk-build")
     assert excinfo.value.returncode == 2
     assert excinfo.value.argv[-1] == "sdk-build"
+
+
+def test_missing_make_is_not_reported_as_a_missing_cim(ws, tmp_path, monkeypatch):
+    monkeypatch.setenv("PATH", str(tmp_path / "empty"))
+    with pytest.raises(adicim.CimError, match="make") as excinfo:
+        ws.make("all")
+    assert not isinstance(excinfo.value, adicim.CimNotFoundError)
 
 
 def test_list_targets_from_a_source_uses_json(fake_cim, monkeypatch):

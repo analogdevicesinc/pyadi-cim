@@ -51,6 +51,36 @@ fn cim_lib_commit() -> &'static str {
     env!("CIM_LIB_COMMIT")
 }
 
+/// Refuse an `extends:` chain that loops back on itself.
+///
+/// cim follows the chain recursively with no cycle check, so a loop would
+/// overflow the stack and take the Python interpreter down with it.
+fn check_extends_chain(path: &Path) -> Result<(), String> {
+    let overlays = path
+        .parent()
+        .unwrap_or_else(|| Path::new("."))
+        .join(workspace::OVERLAYS_DIR);
+    let mut current = config::load_config(path).map_err(|e| e.to_string())?;
+    let mut seen: Vec<String> = Vec::new();
+    while let Some(extends) = current.extends.take() {
+        if seen.contains(&extends.target) {
+            seen.push(extends.target);
+            return Err(format!(
+                "circular extends chain in {}: {}",
+                path.display(),
+                seen.join(" -> ")
+            ));
+        }
+        let base = overlays.join(format!("{}-{}", extends.target, workspace::SDK_CONFIG_FILE));
+        seen.push(extends.target);
+        if !base.exists() {
+            return Ok(()); // cim reports the missing base itself
+        }
+        current = config::load_config(&base).map_err(|e| e.to_string())?;
+    }
+    Ok(())
+}
+
 /// Load an `sdk.yml`. With `resolve_extends`, an `extends:` chain is merged
 /// from the `.cim/target-overlays/` directory beside the file.
 #[pyfunction]
@@ -62,6 +92,7 @@ fn load_config<'py>(
     let loaded = py
         .detach(|| {
             if resolve_extends {
+                check_extends_chain(&path)?;
                 workspace::load_config_with_extends(&path).map_err(|e| e.to_string())
             } else {
                 config::load_config(&path).map_err(|e| e.to_string())

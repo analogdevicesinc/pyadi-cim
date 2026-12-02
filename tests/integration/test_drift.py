@@ -10,6 +10,7 @@ import pytest
 from packaging.version import Version
 
 import adicim
+from tests.conftest import make_workspace
 
 REPO = Path(__file__).resolve().parents[2]
 
@@ -48,7 +49,8 @@ def _exercise_every_option(ws: adicim.Workspace, tmp: Path) -> None:
         **groups,
     )
     ws.foreach("true", match="x", **groups)
-    ws.add("n", "u", "c")
+    with pytest.raises(adicim.CimError):  # the fake cim does not edit sdk.yml
+        ws.add("n", "u", "c")
     ws.install_os_deps(no_sudo=True)
     ws.install_pip(force=True, symlink=True, profile="p", cert_validation="auto", **groups)
     ws.install_pip(repair=True)
@@ -77,8 +79,8 @@ def _emitted_flags(calls: list[dict]) -> dict[tuple[str, ...], set[str]]:
 def test_every_flag_the_wrapper_emits_exists_in_the_bundled_cim(
     fake_cim, tmp_path, monkeypatch, request
 ):
-    workspace = tmp_path / "ws"
-    workspace.mkdir()
+    workspace = make_workspace(tmp_path / "ws")
+    monkeypatch.setenv("FAKE_CIM_WRITE", "Makefile")
     monkeypatch.setenv("FAKE_CIM_STDOUT", '{"targets": [], "versions": []}')
     _exercise_every_option(adicim.Workspace(workspace), tmp_path)
     emitted = _emitted_flags(fake_cim.calls)

@@ -12,7 +12,7 @@ itself: `pyadi-dt` curls a pinned v1.2.4 release with a SHA-256 check
 (`.github/scripts/prepare_cim_kernel.py:63-118`); `datax-manifests` tests and the
 `gr-adi` CI workflow do the same. Nothing can read a manifest from Python.
 
-Goal (decided with Travis): one pip-installable package that gives Python
+Goal: one pip-installable package that gives Python
 1. a pinned `cim` (`pip install pyadi-cim==1.2.7` puts `cim` 1.2.7 in the venv),
 2. cim commands as typed Python calls with structured errors,
 3. manifests as Python data, resolved by cim's own Rust code.
@@ -30,7 +30,6 @@ Running commands in-process was explicitly **not** requested, so no upstream ref
   `anyhow`, `String`, `io::Error`).
 - `build.rs` embeds `GIT_HASH` from `git rev-parse` in the crate directory.
 - `pycim` and `cim` are taken on PyPI (PyCIM, power-systems CIM). `pyadi-cim` is free.
-- Local clones `~/dev/cim` (1.2.4) and `~/dev/cim-tfc` (1.2.0) are stale; do not build from them.
 
 ## Approaches considered
 - **A. Binary in wheel + hand-written Python manifest models.** Simplest build, but
@@ -40,7 +39,7 @@ Running commands in-process was explicitly **not** requested, so no upstream ref
 - **C. Upstream refactor so commands run in-process.** Not wanted; ~10k lines upstream.
 
 ## Decisions
-Travis decided:
+Decided by the maintainer:
 - Approach B.
 - Distribution name **`pyadi-cim`**, import name **`adicim`**.
 - **cim source: pin upstream `main` at `f9b3dac` now, move to the next upstream tag
@@ -51,7 +50,7 @@ Travis decided:
   The first non-dev release waits for upstream's next tag.
 
 My calls (flagged for review):
-- **Separate repo** in `/home/tcollins/dev/pycim` (directory name kept), cim vendored as
+- **Separate repo** cim vendored as
   a git submodule `vendor/cim` pinned to that commit. Binary and extension build from
   that one checkout, so they cannot disagree.
 - **Same dependency versions for both artifacts**: the bin builds with cim's own
@@ -195,7 +194,6 @@ Tests are written first for each step (superpowers:test-driven-development).
    `pyadi_cim-1.2.8.dev0.data/scripts/cim`. If `setuptools-rust` cannot place the bin from
    the vendored workspace, fall back to a small custom `build_py` step that runs
    `cargo build --locked --manifest-path vendor/cim/dsdk-cli/Cargo.toml --bin cim`.
-   Set `CARGO_TARGET_DIR` on `/mnt/ssd` (root disk is 90% full; check HOSTS.md scratch rules).
    Write the design doc into `docs/superpowers/specs/`.
 2. **Binary discovery + runner.** `errors.py`, `_binary.py`, `_run.py`; unit tests with a
    fake `cim` script asserting argv, cwd, env, error mapping.
@@ -230,8 +228,8 @@ Commits are local and signed off (`git commit -s`); no remote exists yet, nothin
 - A deliberately failing `adicim.init(...)` (unknown target) raises `CimCommandError`.
 - `pytest` (unit, native, integration) green on Python 3.10 and 3.14 via `uv run --python`.
 - Real-manifest check: `adicim.load_manifest` and `list_targets` over every target in
-  `~/dev/datax-manifests/targets/` (`adi-linux`, `hdl`, `hdl-boot`, `u-boot-xlnx`,
-  `arm-trusted-firmware`) and `~/dev/sdk-manager-manifests`, with no unknown-key failures.
+  the `datax-manifests` targets (`adi-linux`, `hdl`, `hdl-boot`, `u-boot-xlnx`,
+  `arm-trusted-firmware`) and `sdk-manager-manifests`, with no unknown-key failures.
 - `pyadi-dt` parity (network, marked slow): `adicim.init(target="adi-linux",
   source="https://github.com/tfcollins/datax-manifests.git", version=<pinned SHA>,
   workspace=tmp)` then `ws.makefile()` produces the same workspace as the current
@@ -268,3 +266,17 @@ Decisions taken during implementation that differ from, or add to, the design ab
   executable and the pinned submodule.
 - The layout tree above says the submodule is at v1.2.7; it is pinned to `f9b3dac`,
   as the Decisions section states.
+- After review: the typed `Workspace` commands check for the `.workspace` marker (and,
+  for `makefile` and `update`, that `sdk.yml` parses) before running, because cim exits 0
+  for "Not in a workspace" and for an unparseable manifest. `Workspace.run` stays unchecked.
+- After review: `Workspace.add` also requires the new repository to be in `gits` with the
+  rest of the manifest unchanged, and refuses a name that already exists.
+- After review: a cim found on `PATH` is used only if it reports the version and commit
+  this package was built for. The bundled executable is located through the
+  distribution's record of installed files.
+- After review: `Workspace.make` takes `stdout`, `stderr`, `capture`, `check` and
+  `timeout` as options; other keywords and the `variables` mapping are make variables.
+- After review: the extension refuses a circular `extends:` chain before calling cim,
+  which would otherwise recurse until the interpreter crashes.
+- After review: a phase with dependencies and no commands is written as
+  `{depends_on: [...]}`; cim reads `{commands: [], depends_on: [...]}` as no phase.

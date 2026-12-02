@@ -7,8 +7,10 @@ Keyword arguments mirror the long flags of the cim command line
 
 from __future__ import annotations
 
+import dataclasses
 import json
 import os
+import shutil
 import subprocess
 from collections.abc import Iterable, Mapping
 from pathlib import Path
@@ -191,10 +193,35 @@ class Workspace:
     # -- commands -----------------------------------------------------------
 
     def run(self, *args: StrPath, **run_options: Any) -> subprocess.CompletedProcess[str]:
-        """Run any cim subcommand inside this workspace."""
+        """Run any cim subcommand inside this workspace, unchecked.
+
+        This is the escape hatch: nothing is verified before or after. Note that
+        cim exits 0 for several failures (for example "Not in a workspace"), so
+        a returned result does not by itself mean the command did its work.
+        """
         run_options.setdefault("cim", self._cim)
         run_options.setdefault("env", self._env)
         return run(*args, cwd=self.path, **run_options)
+
+    def _require_workspace(self, *, manifest: bool = False) -> None:
+        """Raise unless this is a workspace cim would act on.
+
+        cim prints "Not in a workspace", or a parse error for a broken
+        ``sdk.yml``, and still exits 0. Checking first is the only way the typed
+        commands can report those failures.
+        """
+        if not (self.path / _manifest.WORKSPACE_MARKER_FILE).is_file():
+            raise CimError(
+                f"{self.path} is not a cim workspace (no {_manifest.WORKSPACE_MARKER_FILE} file)"
+            )
+        if manifest:
+            _manifest.load_manifest(self.manifest_path)
+
+    def _checked(
+        self, *args: StrPath, manifest: bool = False, **run_options: Any
+    ) -> subprocess.CompletedProcess[str]:
+        self._require_workspace(manifest=manifest)
+        return self.run(*args, **run_options)
 
     def makefile(
         self,
@@ -209,7 +236,10 @@ class Workspace:
         _flag(args, "--no-dividers", no_dividers)
         _groups(args, "--include-group", include_group)
         _groups(args, "--exclude-group", exclude_group)
-        return self.run(*args, **run_options)
+        result = self._checked(*args, manifest=True, **run_options)
+        if result.returncode == 0 and not (self.path / "Makefile").is_file():
+            raise CimError(f"cim makefile reported success but wrote no Makefile in {self.path}")
+        return result
 
     def update(
         self,
@@ -234,7 +264,7 @@ class Workspace:
         _flag(args, "--all", all)
         _flag(args, "--verbose", verbose)
         _option(args, "--cert-validation", cert_validation)
-        return self.run(*args, **run_options)
+        return self._checked(*args, manifest=True, **run_options)
 
     def foreach(
         self,
@@ -257,29 +287,37 @@ class Workspace:
         _groups(args, "--exclude-group", exclude_group)
         # `--` keeps a command that starts with a dash from being read as a flag.
         args.extend(["--", command])
-        return self.run(*args, **run_options)
+        return self._checked(*args, **run_options)
 
     def add(
         self, name: str, url: str, commit: str, **run_options: Any
     ) -> subprocess.CompletedProcess[str]:
         """Add a git repository to the workspace manifest (``cim add``).
 
-        The manifest is re-read afterwards. If cim's edit left it unreadable,
-        the previous content is restored and :class:`adicim.CimError` is raised,
-        so a failed add never leaves a broken ``sdk.yml`` behind.
+        cim edits ``sdk.yml`` as text and reports success whatever the outcome,
+        so the result is checked here: the manifest must still parse, contain
+        the new repository in ``gits``, and be otherwise unchanged. If not, the
+        previous content is restored and :class:`adicim.CimError` is raised.
+        A name that is already in the manifest is refused up front.
         """
+        self._require_workspace()
         manifest_file = self.manifest_path
-        before = manifest_file.read_bytes() if manifest_file.is_file() else None
+        before = _manifest.load_manifest(manifest_file, resolve_extends=False)
+        if any(repo.name == name for repo in before.gits):
+            raise CimError(f"{name!r} is already in {manifest_file}")
+        saved = manifest_file.read_bytes()
+
         result = self.run("add", "--name", name, "--url", url, "--commit", commit, **run_options)
-        if before is not None and result.returncode == 0:
-            try:
-                _manifest.load_manifest(manifest_file, resolve_extends=False)
-            except ManifestError as exc:
-                manifest_file.write_bytes(before)
-                raise CimError(
-                    f"cim add left {manifest_file} unreadable; the previous content was "
-                    f"restored and {name!r} was not added. cim's error: {exc}"
-                ) from None
+        if result.returncode != 0:
+            return result
+
+        problem = _add_problem(manifest_file, before, name, url, commit)
+        if problem:
+            manifest_file.write_bytes(saved)
+            raise CimError(
+                f"cim add did not add {name!r} to {manifest_file} correctly ({problem}); "
+                "the previous content was restored"
+            )
         return result
 
     def install_os_deps(
@@ -288,7 +326,7 @@ class Workspace:
         """Install OS packages (``cim install os-deps``). Never prompts."""
         args = ["install", "os-deps", "--yes"]
         _flag(args, "--no-sudo", no_sudo)
-        return self.run(*args, **run_options)
+        return self._checked(*args, **run_options)
 
     def install_pip(
         self,
@@ -319,7 +357,7 @@ class Workspace:
         _groups(args, "--exclude-group", exclude_group)
         _option(args, "--cert-validation", cert_validation)
         _flag(args, "--repair", repair)
-        return self.run(*args, **run_options)
+        return self._checked(*args, **run_options)
 
     def install_toolchains(
         self,
@@ -336,7 +374,7 @@ class Workspace:
         _flag(args, "--symlink", symlink)
         _flag(args, "--verbose", verbose)
         _option(args, "--cert-validation", cert_validation)
-        return self.run(*args, **run_options)
+        return self._checked(*args, **run_options)
 
     def install_tools(
         self,
@@ -357,27 +395,65 @@ class Workspace:
             args.append(name)
         _flag(args, "--all", all)
         _flag(args, "--force", force)
-        return self.run(*args, **run_options)
+        return self._checked(*args, **run_options)
 
     def make(
         self,
         *targets: str,
         jobs: int | None = None,
-        **variables: StrPath | int,
+        variables: Mapping[str, StrPath | int] | None = None,
+        stdout: Any = None,
+        stderr: Any = None,
+        capture: bool = False,
+        check: bool = True,
+        timeout: float | None = None,
+        **more_variables: StrPath | int,
     ) -> subprocess.CompletedProcess[str]:
         """Run ``make`` on the generated Makefile.
 
-        Keyword arguments become ``NAME=value`` make variables, for example
-        ``ws.make("sdk-build", jobs=8, KERNEL_PLATFORM="zynqmp")``. Output goes
-        to this process's streams; a failing build raises
-        :class:`adicim.CimCommandError`.
+        Other keyword arguments become ``NAME=value`` make variables, for example
+        ``ws.make("sdk-build", jobs=8, KERNEL_PLATFORM="zynqmp")``. A variable
+        whose name collides with an option of this method (``capture``,
+        ``timeout``, ...) goes in the ``variables`` mapping instead.
+
+        ``stdout``, ``stderr``, ``capture``, ``check`` and ``timeout`` work as
+        for :func:`adicim.run`. A failing build raises :class:`adicim.CimCommandError`.
         """
-        argv = ["make"]
+        make = shutil.which("make", path=(self._env or {}).get("PATH"))
+        if make is None:
+            raise CimError("make was not found on PATH")
+        argv = [make]
         if jobs is not None:
             argv.append(f"-j{jobs}")
         argv.extend(targets)
-        argv.extend(
-            f"{name}={os.fspath(v) if not isinstance(v, int) else v}"
-            for name, v in variables.items()
+        for name, value in {**(variables or {}), **more_variables}.items():
+            argv.append(f"{name}={value if isinstance(value, int) else os.fspath(value)}")
+        return run_argv(
+            argv,
+            cwd=self.path,
+            env=self._env,
+            stdout=stdout,
+            stderr=stderr,
+            capture=capture,
+            check=check,
+            timeout=timeout,
         )
-        return run_argv(argv, cwd=self.path, env=self._env)
+
+
+def _add_problem(
+    manifest_file: Path, before: _manifest.Manifest, name: str, url: str, commit: str
+) -> str | None:
+    """What is wrong with ``sdk.yml`` after ``cim add``, or ``None`` if it is right."""
+    try:
+        after = _manifest.load_manifest(manifest_file, resolve_extends=False)
+    except ManifestError as exc:
+        return f"the file no longer parses: {exc}"
+    added = [repo for repo in after.gits if repo.name == name]
+    if len(added) != 1:
+        return "the repository is not in the gits section"
+    if (added[0].url, added[0].commit) != (url, commit):
+        return "the new entry does not have the requested url and commit"
+    others = tuple(repo for repo in after.gits if repo.name != name)
+    if dataclasses.replace(after, gits=others) != before:
+        return "other parts of the manifest changed"
+    return None

@@ -56,6 +56,8 @@ build:
   depends_on: [linux]
 test:
   - make test
+flash:
+  depends_on: [build]
 
 phases: [envsetup, build, test]
 build_folder: out

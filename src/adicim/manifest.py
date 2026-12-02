@@ -65,7 +65,9 @@ def _field(
 
 def _strings(**kwargs: Any) -> Any:
     """A list of strings, held as a tuple."""
-    return _field(load=tuple, dump=list, **kwargs)
+    spec = _field(load=tuple, dump=list, **kwargs)
+    spec.metadata = {**spec.metadata, "strings": True}
+    return spec
 
 
 def _mapping(**kwargs: Any) -> Any:
@@ -86,6 +88,21 @@ def _many(cls: type[_Model], **kwargs: Any) -> Any:
 
 @dataclass(frozen=True, kw_only=True)
 class _Model:
+    def __post_init__(self) -> None:
+        # A lone string where a list of strings belongs would be stored as a
+        # tuple of characters. Refuse it; accept any other sequence as a tuple.
+        for spec in dataclasses.fields(self):
+            if not spec.metadata.get("strings"):
+                continue
+            value = getattr(self, spec.name)
+            if isinstance(value, str):
+                raise TypeError(
+                    f"{type(self).__name__}.{spec.name} takes a sequence of strings, "
+                    f"not a single string: use ({value!r},)"
+                )
+            if value is not None and not isinstance(value, tuple):
+                object.__setattr__(self, spec.name, tuple(value))
+
     @classmethod
     def _load(cls: type[T], data: Mapping[str, Any]) -> T:
         """Build from cim's serialised form. Unknown keys are an error.
@@ -235,7 +252,7 @@ class Phase:
                 raise ManifestError(f"Phase: unknown field(s) {', '.join(unknown)}")
             depends_on = data.get("depends_on")
             return cls(
-                commands=tuple(data["commands"]),
+                commands=tuple(data.get("commands") or ()),
                 depends_on=None if depends_on is None else tuple(depends_on),
             )
         return cls(commands=tuple(data))
@@ -243,6 +260,10 @@ class Phase:
     def to_dict(self) -> Any:
         if self.depends_on is None:
             return list(self.commands)
+        if not self.commands:
+            # cim reads {commands: [], depends_on: [...]} as "no phase at all";
+            # a dependency-only phase must be written without the commands key.
+            return {"depends_on": list(self.depends_on)}
         return {"commands": list(self.commands), "depends_on": list(self.depends_on)}
 
 
@@ -522,7 +543,9 @@ def dump_manifest(manifest: Manifest) -> str:
     """
     with _native_errors():
         normalized = _native.normalize_config(manifest.to_dict())
-        return _native.dump_yaml(_prune_none(normalized))
+        # Back through the models: their to_dict() is what cim reads back
+        # unchanged (cim's own serialised form loses dependency-only phases).
+        return _native.dump_yaml(_prune_none(Manifest._load(normalized).to_dict()))
 
 
 def read_workspace_marker(path: StrPath) -> WorkspaceMarker:

@@ -8,7 +8,7 @@ from collections.abc import Mapping, Sequence
 from typing import IO, Any
 
 from ._binary import find_cim_bin
-from .errors import CimCommandError, CimError, CimNotFoundError
+from .errors import CimCommandError, CimError
 
 StrPath = str | os.PathLike[str]
 
@@ -88,12 +88,12 @@ def run_argv(
             stdin=subprocess.DEVNULL,
             stdout=stdout,
             stderr=stderr,
-            text=True,
+            # Tools run by cim print whatever bytes they like: never fail on decoding.
+            encoding="utf-8",
+            errors="replace",
             timeout=timeout,
             check=False,
         )
-    except FileNotFoundError as exc:
-        raise CimNotFoundError(f"could not run {argv[0]}: {exc}") from exc
     except subprocess.TimeoutExpired as exc:
         raise CimError(f"{argv[0]} timed out after {timeout} seconds") from exc
     except OSError as exc:

@@ -15,11 +15,10 @@ from adicim import _binary
 def real_cim(monkeypatch: pytest.MonkeyPatch) -> Path:
     """The cim installed with this package. Never a different cim from PATH."""
     monkeypatch.delenv("ADICIM_CIM_BIN", raising=False)
-    for directory in _binary._script_dirs():
-        candidate = directory / _binary.EXE_NAME
-        if candidate.is_file():
-            return candidate
-    pytest.skip("the bundled cim executable is not installed in this environment")
+    bundled = _binary.bundled_cim()
+    if bundled is None:
+        pytest.skip("the bundled cim executable is not installed in this environment")
+    return bundled
 
 
 @pytest.fixture
