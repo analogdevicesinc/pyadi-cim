@@ -1,0 +1,14 @@
+workspace_version: "1"
+created_at: "2026-12-01T12:00:00Z"
+config_file: sdk.yml
+target: app
+target_version: main
+config_sha256: "1111111111111111111111111111111111111111111111111111111111111111"
+mirror_path: /home/user/tmp/mirror
+cim_version: 1.2.7
+cim_sha256: "2222222222222222222222222222222222222222222222222222222222222222"
+cim_commit: f9b3dacd
+no_mirror: true
+config_source_dir: https://example.com/manifests.git
+manifest_path: targets/app/sdk.yml
+include_groups: kernel,fpga

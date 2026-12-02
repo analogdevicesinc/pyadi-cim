@@ -1,0 +1,7 @@
+include Cargo.toml Cargo.lock setup.cfg
+graft native
+graft vendor/cim/dsdk-cli
+include vendor/cim/Cargo.toml vendor/cim/Cargo.lock vendor/cim/LICENSE
+prune native/target
+prune vendor/cim/target
+global-exclude __pycache__ *.py[cod] *.so

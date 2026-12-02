@@ -1,0 +1,64 @@
+gits:
+  - name: linux
+    url: https://example.com/linux.git
+    commit: v6.1
+    group: kernel
+    build:
+      - make defconfig
+      - make
+  - name: hdl
+    url: https://example.com/hdl.git
+    commit: 20231
+    git_depends_on: [linux]
+    depends_on: [linux]
+    python-deps: requirements.txt
+    documentation_dir: docs
+    group: [fpga, docs]
+  - name: tools
+    url: https://example.com/tools.git
+    commit: main
+    git_depends_on: [hdl]
+
+toolchains:
+  - name: gcc-arm
+    url: https://example.com/gcc.tar.xz
+    destination: toolchains/gcc
+    strip_components: 1
+    os: linux
+    arch: x86_64
+    sha256: "0000000000000000000000000000000000000000000000000000000000000000"
+    environment:
+      CROSS_COMPILE: arm-none-eabi-
+    post_install_commands: echo done
+
+copy_files:
+  - source: build.py
+    dest: scripts/build.py
+    cache: false
+
+install:
+  - name: renode
+    commands:
+      - ./install-renode.sh
+    depends_on_gits: [tools]
+    sentinel: true
+
+makefile_include:
+  - include extra.mk
+
+variables:
+  PLATFORM: zynq
+  JOBS: "4"
+
+build:
+  commands:
+    - make all
+  depends_on: [linux]
+test:
+  - make test
+
+phases: [envsetup, build, test]
+build_folder: out
+direnv:
+  used: true
+  venv_path: .venv

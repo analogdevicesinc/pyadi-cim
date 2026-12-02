@@ -1,0 +1,4 @@
+gits:
+  - name: b
+    url: https://example.com/b.git
+    commit: main

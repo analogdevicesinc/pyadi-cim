@@ -1,0 +1,8 @@
+extends: base
+gits:
+  - name: app
+    url: https://example.com/app.git
+    commit: main
+    git_depends_on: [linux]
+variables:
+  PLATFORM: zynqmp

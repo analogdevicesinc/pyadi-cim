@@ -1,0 +1,6 @@
+linux-x86_64:
+  ubuntu-24.04:
+    command: apt-get install
+    packages:
+      - build-essential
+      - bc

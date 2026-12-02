@@ -1,0 +1,3 @@
+[submodule "vendor/cim"]
+	path = vendor/cim
+	url = https://github.com/analogdevicesinc/cim.git

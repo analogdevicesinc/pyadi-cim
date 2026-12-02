@@ -1,0 +1,9 @@
+default: dev
+profiles:
+  dev:
+    packages:
+      - pytest
+      - ruff
+  docs:
+    packages: [sphinx]
+    requirements: [docs/requirements.txt]

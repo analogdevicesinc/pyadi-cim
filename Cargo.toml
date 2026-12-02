@@ -1,0 +1,8 @@
+[workspace]
+members = ["native"]
+# cim is its own cargo workspace; it is built separately for the bundled binary.
+exclude = ["vendor/cim"]
+resolver = "2"
+
+[profile.release]
+strip = "debuginfo"

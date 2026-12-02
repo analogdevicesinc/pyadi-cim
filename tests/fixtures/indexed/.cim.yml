@@ -1,0 +1,4 @@
+targets:
+  alpha: boards/alpha/sdk.yml
+members:
+  - boards/b*

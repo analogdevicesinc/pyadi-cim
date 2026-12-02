@@ -1,0 +1,65 @@
+[build-system]
+requires = ["setuptools>=77", "setuptools-rust>=1.11"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pyadi-cim"
+version = "1.2.8.dev0"
+description = "Python bindings for cim (Code in Motion): a pinned cim binary, typed commands, and manifests as Python data"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+authors = [{ name = "Analog Devices, Inc." }]
+keywords = ["cim", "workspace", "manifest", "sdk"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Rust",
+    "Topic :: Software Development :: Build Tools",
+]
+dependencies = []
+
+[project.optional-dependencies]
+test = ["pytest>=8"]
+dev = ["pytest>=8", "ruff>=0.8"]
+
+[project.urls]
+cim = "https://github.com/analogdevicesinc/cim"
+
+[tool.setuptools]
+zip-safe = false
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+adicim = ["py.typed", "*.pyi"]
+
+# The PyO3 extension: manifests through cim's own library.
+[[tool.setuptools-rust.ext-modules]]
+target = "adicim._native"
+path = "native/Cargo.toml"
+binding = "PyO3"
+cargo-manifest-args = ["--locked"]
+
+# The cim executable itself, installed into the environment's bin/ directory.
+# Built from cim's own workspace and lockfile, exactly as upstream releases are.
+[[tool.setuptools-rust.bins]]
+target = "cim"
+path = "vendor/cim/dsdk-cli/Cargo.toml"
+cargo-manifest-args = ["--locked"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["network: needs network access (deselected by default)"]
+addopts = "-m 'not network'"
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+extend-exclude = ["vendor"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
