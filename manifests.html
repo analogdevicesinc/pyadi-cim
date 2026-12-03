@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+
+<html lang="en" data-content_root="./">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta content="Manifest handling runs cim’s own library inside the Python process. Loading, extends: merging, target discovery and validation therefore behave exactly as they do in the cim executable." name="description" />
+
+    <title>Manifests &#8212; pyadi-cim 1.2.8.dev0 documentation</title>
+    <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=8e8a900e" />
+    <link rel="stylesheet" type="text/css" href="_static/app.min.css?v=7db40558" />
+    <link rel="stylesheet" type="text/css" href="_static/css/diagrams.css?v=3f15f45d" />
+    <script async="async" src="_static/app.umd.js?v=2fe15c61"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="Using it in CI" href="ci.html" />
+    <link rel="prev" title="Commands" href="commands.html" />
+   
+  
+  
+  
+  <meta name="repository" content="pyadi-cim">
+  <meta name="version" content="1.2.8.dev0">
+  
+    <meta name="page_source_suffix" content=".rst">
+  
+  
+  
+
+
+<style>
+  body {
+    
+  }
+
+  body.dark {
+    
+  }
+
+  @media (prefers-color-scheme: dark) {
+    body:not(.light) {
+      
+    }
+  }
+</style>
+  </head>
+  
+    <body>
+  
+  <input type="checkbox" id="input-show-toc">
+  <input type="checkbox" id="input-show-localtoc">
+  <input type="checkbox" id="input-show-repotoc">
+
+  
+  <div class="search-area">
+    <form action="" method="get">
+      <input type="text" name="q" aria-labelledby="search-documentation" value="" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" role="search" placeholder="Search"/>
+      <button class="icon"></button>
+    </form>
+  </div>
+  
+
+  <header>
+    <div id="left">
+      <label id="show-sidebar" class="icon" for="input-show-toc" title="Show/hide index"></label>
+    </div>
+    <div id="right">
+      <span>
+        <a id="logo-org" href="https://developer.analog.com/" aria-label="Analog Devices Inc. landing page"></a>
+        <div class="vertical-divider"></div>
+        
+        <label id="show-repotoc" for="input-show-repotoc" title="Show/hide docs">Documentation</label>
+        
+        <a id="logo" href="index.html">
+          <div>pyadi-cim</div>
+        </a>
+      </span>
+      <span class="reverse">
+        <label id="show-localtoc" class="icon" for="input-show-localtoc" title="Show/hide contents"></label>
+      </span>
+    </div>
+  </header>
+
+
+  <div class="repotoc-tree overlay">
+    <root/>
+
+  </div>
+    <div class="localtoc">
+      <div class="tocwrapper">
+        <div class="header localtoc-header">
+          <a id="scroll-up" href="#top-anchor" title="Back to top"></a>
+        </div>
+        <nav>
+          <ul>
+<li><a class="reference internal" href="#">Manifests</a><ul>
+<li><a class="reference internal" href="#reading-a-manifest">Reading a manifest</a></li>
+<li><a class="reference internal" href="#inside-a-workspace">Inside a workspace</a></li>
+<li><a class="reference internal" href="#targets-in-a-manifest-source">Targets in a manifest source</a></li>
+<li><a class="reference internal" href="#checking-a-manifest">Checking a manifest</a></li>
+<li><a class="reference internal" href="#writing-a-manifest">Writing a manifest</a></li>
+<li><a class="reference internal" href="#extends-and-overlays"><code class="docutils literal notranslate"><span class="pre">extends:</span></code> and overlays</a></li>
+<li><a class="reference internal" href="#dependency-files">Dependency files</a></li>
+</ul>
+</li>
+</ul>
+
+        </nav>
+      </div>
+    </div>
+
+  
+      <div class="sphinxsidebar" role="navigation" aria-label="Main">
+        <div class="sphinxsidebarwrapper">
+    <a id="no-logo" href="index.html">
+      pyadi-cim
+    </a><input id="input-switch-toc" type="checkbox">
+<label id="show-repotoc" for="input-switch-toc">
+All content
+</label>
+<label id="show-toc" for="input-switch-toc">
+Content on this topic
+</label>
+<div class="repotoc-tree">
+  <root/>
+
+</div>
+<div class="toc-tree">
+  <p class="caption" role="heading">
+  <span class="caption-text">User guide</span>
+</p>
+
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="install.html">Install</a></li>
+<li class="toctree-l1"><a class="reference internal" href="commands.html">Commands</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">Manifests</a></li>
+<li class="toctree-l1"><a class="reference internal" href="ci.html">Using it in CI</a></li>
+<li class="toctree-l1"><a class="reference internal" href="limits.html">Limits</a></li>
+</ul>
+
+<p class="caption" role="heading">
+  <span class="caption-text">Reference</span>
+</p>
+
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="api.html">API reference</a></li>
+<li class="toctree-l1"><a class="reference internal" href="development.html">Development</a></li>
+</ul>
+
+
+</div>
+        </div>
+      </div>
+
+  <div class="document">
+      <div class="documentwrapper">
+        <div class="bodywrapper" id="top-anchor">
+          <div class="body-header">
+  <nav class="breadcrumb empty"><ol></ol></nav>
+</div>
+          <div class="body" role="main">
+            
+  <section id="manifests">
+<h1>Manifests<a class="headerlink" href="#manifests" title="Link to this heading"></a></h1>
+<p>Manifest handling runs cim’s own library inside the Python process. Loading,
+<code class="docutils literal notranslate"><span class="pre">extends:</span></code> merging, target discovery and validation therefore behave exactly as
+they do in the <code class="docutils literal notranslate"><span class="pre">cim</span></code> executable.</p>
+<section id="reading-a-manifest">
+<h2>Reading a manifest<a class="headerlink" href="#reading-a-manifest" title="Link to this heading"></a></h2>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">adicim</span>
+
+<span class="n">manifest</span> <span class="o">=</span> <span class="n">adicim</span><span class="o">.</span><span class="n">load_manifest</span><span class="p">(</span><span class="s2">"workspace/sdk.yml"</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">repo</span> <span class="ow">in</span> <span class="n">manifest</span><span class="o">.</span><span class="n">gits</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">repo</span><span class="o">.</span><span class="n">name</span><span class="p">,</span> <span class="n">repo</span><span class="o">.</span><span class="n">url</span><span class="p">,</span> <span class="n">repo</span><span class="o">.</span><span class="n">commit</span><span class="p">)</span>
+
+<span class="n">manifest</span><span class="o">.</span><span class="n">toolchains</span>      <span class="c1"># tuple of Toolchain, or None</span>
+<span class="n">manifest</span><span class="o">.</span><span class="n">variables</span>       <span class="c1"># dict, or None</span>
+<span class="n">manifest</span><span class="o">.</span><span class="n">build</span>           <span class="c1"># Phase(commands=..., depends_on=...)</span>
+</pre></div>
+</div>
+<p>A manifest is an immutable <a class="reference internal" href="api.html#adicim.Manifest" title="adicim.Manifest"><code class="xref py py-class docutils literal notranslate"><span class="pre">adicim.Manifest</span></code></a>. Its sections are
+<a class="reference internal" href="api.html#adicim.GitRepo" title="adicim.GitRepo"><code class="xref py py-class docutils literal notranslate"><span class="pre">GitRepo</span></code></a>, <a class="reference internal" href="api.html#adicim.Toolchain" title="adicim.Toolchain"><code class="xref py py-class docutils literal notranslate"><span class="pre">Toolchain</span></code></a>, <a class="reference internal" href="api.html#adicim.CopyFile" title="adicim.CopyFile"><code class="xref py py-class docutils literal notranslate"><span class="pre">CopyFile</span></code></a>,
+<a class="reference internal" href="api.html#adicim.InstallStep" title="adicim.InstallStep"><code class="xref py py-class docutils literal notranslate"><span class="pre">InstallStep</span></code></a> and <a class="reference internal" href="api.html#adicim.Phase" title="adicim.Phase"><code class="xref py py-class docutils literal notranslate"><span class="pre">Phase</span></code></a> objects. A section that the
+file leaves out is <code class="docutils literal notranslate"><span class="pre">None</span></code>.</p>
+</section>
+<section id="inside-a-workspace">
+<h2>Inside a workspace<a class="headerlink" href="#inside-a-workspace" title="Link to this heading"></a></h2>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">ws</span> <span class="o">=</span> <span class="n">adicim</span><span class="o">.</span><span class="n">Workspace</span><span class="p">(</span><span class="s2">"/scratch/adi-linux"</span><span class="p">)</span>
+<span class="n">ws</span><span class="o">.</span><span class="n">manifest</span>              <span class="c1"># sdk.yml with its extends: chain resolved</span>
+<span class="n">ws</span><span class="o">.</span><span class="n">marker</span>                <span class="c1"># the .workspace file: target, version, cim commit, ...</span>
+
+<span class="n">adicim</span><span class="o">.</span><span class="n">find_workspace_root</span><span class="p">()</span>          <span class="c1"># walk up from the current directory</span>
+<span class="n">adicim</span><span class="o">.</span><span class="n">read_workspace_marker</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
+</pre></div>
+</div>
+</section>
+<section id="targets-in-a-manifest-source">
+<h2>Targets in a manifest source<a class="headerlink" href="#targets-in-a-manifest-source" title="Link to this heading"></a></h2>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># A local checkout: read in-process</span>
+<span class="n">adicim</span><span class="o">.</span><span class="n">list_targets</span><span class="p">(</span><span class="s2">"path/to/manifest-repo"</span><span class="p">)</span>
+<span class="c1"># [DiscoveredTarget(name="adi-linux", manifest_path=Path("targets/adi-linux/sdk.yml")), ...]</span>
+
+<span class="c1"># A git URL: through `cim list-targets`</span>
+<span class="n">adicim</span><span class="o">.</span><span class="n">list_targets</span><span class="p">(</span><span class="n">source</span><span class="o">=</span><span class="s2">"https://example.com/manifests.git"</span><span class="p">)</span>      <span class="c1"># ["adi-linux", ...]</span>
+<span class="n">adicim</span><span class="o">.</span><span class="n">list_target_versions</span><span class="p">(</span><span class="s2">"adi-linux"</span><span class="p">,</span> <span class="n">source</span><span class="o">=</span><span class="s2">"https://example.com/manifests.git"</span><span class="p">)</span>
+
+<span class="n">adicim</span><span class="o">.</span><span class="n">resolve_manifest_path</span><span class="p">(</span><span class="s2">"path/to/manifest-repo"</span><span class="p">,</span> <span class="s2">"adi-linux"</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>A root <code class="docutils literal notranslate"><span class="pre">.cim.yml</span></code> index is honoured when the repository has one. Otherwise targets
+follow the <code class="docutils literal notranslate"><span class="pre">targets/&lt;name&gt;/sdk.yml</span></code> layout.</p>
+</section>
+<section id="checking-a-manifest">
+<h2>Checking a manifest<a class="headerlink" href="#checking-a-manifest" title="Link to this heading"></a></h2>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">adicim</span><span class="o">.</span><span class="n">validate_manifest</span><span class="p">(</span><span class="n">manifest</span><span class="p">)</span>    <span class="c1"># or the path of an sdk.yml</span>
+<span class="n">adicim</span><span class="o">.</span><span class="n">clone_order</span><span class="p">(</span><span class="n">manifest</span><span class="p">)</span>          <span class="c1"># [["linux"], ["hdl"], ...]</span>
+</pre></div>
+</div>
+<p><a class="reference internal" href="api.html#adicim.validate_manifest" title="adicim.validate_manifest"><code class="xref py py-func docutils literal notranslate"><span class="pre">adicim.validate_manifest()</span></code></a> raises <a class="reference internal" href="api.html#adicim.ManifestError" title="adicim.ManifestError"><code class="xref py py-class docutils literal notranslate"><span class="pre">adicim.ManifestError</span></code></a> for a dependency
+on a repository or install step that does not exist, and for a circular dependency.</p>
+</section>
+<section id="writing-a-manifest">
+<h2>Writing a manifest<a class="headerlink" href="#writing-a-manifest" title="Link to this heading"></a></h2>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+
+<span class="n">manifest</span> <span class="o">=</span> <span class="n">adicim</span><span class="o">.</span><span class="n">Manifest</span><span class="o">.</span><span class="n">from_dict</span><span class="p">({</span>
+    <span class="s2">"gits"</span><span class="p">:</span> <span class="p">[{</span><span class="s2">"name"</span><span class="p">:</span> <span class="s2">"linux"</span><span class="p">,</span>
+              <span class="s2">"url"</span><span class="p">:</span> <span class="s2">"https://github.com/analogdevicesinc/linux.git"</span><span class="p">,</span>
+              <span class="s2">"commit"</span><span class="p">:</span> <span class="s2">"2023_R2"</span><span class="p">,</span>
+              <span class="s2">"build"</span><span class="p">:</span> <span class="s2">"make"</span><span class="p">}],</span>
+    <span class="s2">"variables"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"JOBS"</span><span class="p">:</span> <span class="s2">"8"</span><span class="p">},</span>
+<span class="p">})</span>
+<span class="n">Path</span><span class="p">(</span><span class="s2">"sdk.yml"</span><span class="p">)</span><span class="o">.</span><span class="n">write_text</span><span class="p">(</span><span class="n">adicim</span><span class="o">.</span><span class="n">dump_manifest</span><span class="p">(</span><span class="n">manifest</span><span class="p">))</span>
+</pre></div>
+</div>
+<p><a class="reference internal" href="api.html#adicim.Manifest.from_dict" title="adicim.Manifest.from_dict"><code class="xref py py-meth docutils literal notranslate"><span class="pre">adicim.Manifest.from_dict()</span></code></a> and <a class="reference internal" href="api.html#adicim.dump_manifest" title="adicim.dump_manifest"><code class="xref py py-func docutils literal notranslate"><span class="pre">adicim.dump_manifest()</span></code></a> pass the data
+through cim’s schema. Shorthand is expanded (a single build command given as a
+string, <code class="docutils literal notranslate"><span class="pre">extends:</span> <span class="pre">base</span></code>, numeric commits) and mistakes are reported the way cim
+reports them.</p>
+<p>To change a loaded manifest, make a modified copy:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">dataclasses</span>
+
+<span class="n">pinned</span> <span class="o">=</span> <span class="n">dataclasses</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span>
+    <span class="n">manifest</span><span class="p">,</span>
+    <span class="n">gits</span><span class="o">=</span><span class="nb">tuple</span><span class="p">(</span><span class="n">dataclasses</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="n">g</span><span class="p">,</span> <span class="n">commit</span><span class="o">=</span><span class="n">locked</span><span class="p">[</span><span class="n">g</span><span class="o">.</span><span class="n">name</span><span class="p">])</span> <span class="k">for</span> <span class="n">g</span> <span class="ow">in</span> <span class="n">manifest</span><span class="o">.</span><span class="n">gits</span><span class="p">),</span>
+<span class="p">)</span>
+</pre></div>
+</div>
+</section>
+<section id="extends-and-overlays">
+<h2><code class="docutils literal notranslate"><span class="pre">extends:</span></code> and overlays<a class="headerlink" href="#extends-and-overlays" title="Link to this heading"></a></h2>
+<p>cim copies base manifests into <code class="docutils literal notranslate"><span class="pre">.cim/target-overlays/</span></code> when it creates a
+workspace, and <a class="reference internal" href="api.html#adicim.load_manifest" title="adicim.load_manifest"><code class="xref py py-func docutils literal notranslate"><span class="pre">adicim.load_manifest()</span></code></a> resolves an <code class="docutils literal notranslate"><span class="pre">extends:</span></code> chain from
+there. A manifest still in its source repository has no such directory. Load it
+unresolved and merge it yourself:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">base</span> <span class="o">=</span> <span class="n">adicim</span><span class="o">.</span><span class="n">load_manifest</span><span class="p">(</span><span class="s2">"targets/base/sdk.yml"</span><span class="p">)</span>
+<span class="n">derived</span> <span class="o">=</span> <span class="n">adicim</span><span class="o">.</span><span class="n">load_manifest</span><span class="p">(</span><span class="s2">"targets/app/sdk.yml"</span><span class="p">,</span> <span class="n">resolve_extends</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+<span class="n">merged</span> <span class="o">=</span> <span class="n">adicim</span><span class="o">.</span><span class="n">apply_overlay</span><span class="p">(</span><span class="n">base</span><span class="p">,</span> <span class="n">derived</span><span class="p">)</span>
+</pre></div>
+</div>
+</section>
+<section id="dependency-files">
+<h2>Dependency files<a class="headerlink" href="#dependency-files" title="Link to this heading"></a></h2>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">adicim</span><span class="o">.</span><span class="n">load_os_dependencies</span><span class="p">(</span><span class="s2">"targets/base/os-dependencies.yml"</span><span class="p">)</span>
+<span class="n">adicim</span><span class="o">.</span><span class="n">load_python_dependencies</span><span class="p">(</span><span class="s2">"targets/base/python-dependencies.yml"</span><span class="p">)</span>
+</pre></div>
+</div>
+</section>
+</section>
+
+
+          </div>
+              <div class="related">
+                &nbsp;
+    <a href="commands.html" title="Previous document (Alt+Shift+LeftArrow)" class="prev">Commands</a>
+    <a href="ci.html" title="Next document (Alt+Shift+RightArrow)" class="next">Using it in CI</a>
+              </div>
+          
+        </div>
+      </div>
+  </div>
+
+  <label id="cancel-area-show-toc" for="input-show-toc"></label>
+  <label id="cancel-area-show-localtoc" for="input-show-localtoc"></label>
+    <footer>
+      &#169;2026, Analog Devices, Inc
+      
+      |
+      Made with <a href="https://www.sphinx-doc.org/">Sphinx</a>
+      &amp; <a href="https://github.com/analogdevicesinc/doctools">Doctools</a>
+      
+    </footer>
+  </body>
+</html>

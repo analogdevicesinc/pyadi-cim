@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+
+<html lang="en" data-content_root="./">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta content="adicim.init() runs cim init and returns a adicim.Workspace." name="description" />
+
+    <title>Commands &#8212; pyadi-cim 1.2.8.dev0 documentation</title>
+    <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=8e8a900e" />
+    <link rel="stylesheet" type="text/css" href="_static/app.min.css?v=7db40558" />
+    <link rel="stylesheet" type="text/css" href="_static/css/diagrams.css?v=3f15f45d" />
+    <script async="async" src="_static/app.umd.js?v=2fe15c61"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="Manifests" href="manifests.html" />
+    <link rel="prev" title="Install" href="install.html" />
+   
+  
+  
+  
+  <meta name="repository" content="pyadi-cim">
+  <meta name="version" content="1.2.8.dev0">
+  
+    <meta name="page_source_suffix" content=".rst">
+  
+  
+  
+
+
+<style>
+  body {
+    
+  }
+
+  body.dark {
+    
+  }
+
+  @media (prefers-color-scheme: dark) {
+    body:not(.light) {
+      
+    }
+  }
+</style>
+  </head>
+  
+    <body>
+  
+  <input type="checkbox" id="input-show-toc">
+  <input type="checkbox" id="input-show-localtoc">
+  <input type="checkbox" id="input-show-repotoc">
+
+  
+  <div class="search-area">
+    <form action="" method="get">
+      <input type="text" name="q" aria-labelledby="search-documentation" value="" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" role="search" placeholder="Search"/>
+      <button class="icon"></button>
+    </form>
+  </div>
+  
+
+  <header>
+    <div id="left">
+      <label id="show-sidebar" class="icon" for="input-show-toc" title="Show/hide index"></label>
+    </div>
+    <div id="right">
+      <span>
+        <a id="logo-org" href="https://developer.analog.com/" aria-label="Analog Devices Inc. landing page"></a>
+        <div class="vertical-divider"></div>
+        
+        <label id="show-repotoc" for="input-show-repotoc" title="Show/hide docs">Documentation</label>
+        
+        <a id="logo" href="index.html">
+          <div>pyadi-cim</div>
+        </a>
+      </span>
+      <span class="reverse">
+        <label id="show-localtoc" class="icon" for="input-show-localtoc" title="Show/hide contents"></label>
+      </span>
+    </div>
+  </header>
+
+
+  <div class="repotoc-tree overlay">
+    <root/>
+
+  </div>
+    <div class="localtoc">
+      <div class="tocwrapper">
+        <div class="header localtoc-header">
+          <a id="scroll-up" href="#top-anchor" title="Back to top"></a>
+        </div>
+        <nav>
+          <ul>
+<li><a class="reference internal" href="#">Commands</a><ul>
+<li><a class="reference internal" href="#creating-a-workspace">Creating a workspace</a></li>
+<li><a class="reference internal" href="#working-in-a-workspace">Working in a workspace</a></li>
+<li><a class="reference internal" href="#checks-the-typed-methods-make">Checks the typed methods make</a></li>
+<li><a class="reference internal" href="#everything-else">Everything else</a></li>
+<li><a class="reference internal" href="#output">Output</a></li>
+<li><a class="reference internal" href="#errors">Errors</a></li>
+<li><a class="reference internal" href="#which-cim-runs">Which cim runs</a></li>
+</ul>
+</li>
+</ul>
+
+        </nav>
+      </div>
+    </div>
+
+  
+      <div class="sphinxsidebar" role="navigation" aria-label="Main">
+        <div class="sphinxsidebarwrapper">
+    <a id="no-logo" href="index.html">
+      pyadi-cim
+    </a><input id="input-switch-toc" type="checkbox">
+<label id="show-repotoc" for="input-switch-toc">
+All content
+</label>
+<label id="show-toc" for="input-switch-toc">
+Content on this topic
+</label>
+<div class="repotoc-tree">
+  <root/>
+
+</div>
+<div class="toc-tree">
+  <p class="caption" role="heading">
+  <span class="caption-text">User guide</span>
+</p>
+
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="install.html">Install</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">Commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="manifests.html">Manifests</a></li>
+<li class="toctree-l1"><a class="reference internal" href="ci.html">Using it in CI</a></li>
+<li class="toctree-l1"><a class="reference internal" href="limits.html">Limits</a></li>
+</ul>
+
+<p class="caption" role="heading">
+  <span class="caption-text">Reference</span>
+</p>
+
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="api.html">API reference</a></li>
+<li class="toctree-l1"><a class="reference internal" href="development.html">Development</a></li>
+</ul>
+
+
+</div>
+        </div>
+      </div>
+
+  <div class="document">
+      <div class="documentwrapper">
+        <div class="bodywrapper" id="top-anchor">
+          <div class="body-header">
+  <nav class="breadcrumb empty"><ol></ol></nav>
+</div>
+          <div class="body" role="main">
+            
+  <section id="commands">
+<h1>Commands<a class="headerlink" href="#commands" title="Link to this heading"></a></h1>
+<section id="creating-a-workspace">
+<h2>Creating a workspace<a class="headerlink" href="#creating-a-workspace" title="Link to this heading"></a></h2>
+<p><a class="reference internal" href="api.html#adicim.init" title="adicim.init"><code class="xref py py-func docutils literal notranslate"><span class="pre">adicim.init()</span></code></a> runs <code class="docutils literal notranslate"><span class="pre">cim</span> <span class="pre">init</span></code> and returns a <a class="reference internal" href="api.html#adicim.Workspace" title="adicim.Workspace"><code class="xref py py-class docutils literal notranslate"><span class="pre">adicim.Workspace</span></code></a>.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">adicim</span>
+
+<span class="n">ws</span> <span class="o">=</span> <span class="n">adicim</span><span class="o">.</span><span class="n">init</span><span class="p">(</span>
+    <span class="s2">"adi-linux"</span><span class="p">,</span>
+    <span class="n">source</span><span class="o">=</span><span class="s2">"https://github.com/tfcollins/datax-manifests.git"</span><span class="p">,</span>
+    <span class="n">version</span><span class="o">=</span><span class="s2">"6efed11c826f35f5e3a5da3c10ebd54c309f25fa"</span><span class="p">,</span>
+    <span class="n">workspace</span><span class="o">=</span><span class="s2">"/scratch/adi-linux"</span><span class="p">,</span>
+<span class="p">)</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">workspace</span></code> is required, so the caller always knows where the workspace is.
+Confirmation prompts are always skipped. To open a workspace that already exists,
+use <code class="docutils literal notranslate"><span class="pre">adicim.Workspace(path)</span></code>.</p>
+</section>
+<section id="working-in-a-workspace">
+<h2>Working in a workspace<a class="headerlink" href="#working-in-a-workspace" title="Link to this heading"></a></h2>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">ws</span><span class="o">.</span><span class="n">makefile</span><span class="p">()</span>
+<span class="n">ws</span><span class="o">.</span><span class="n">make</span><span class="p">(</span><span class="s2">"sdk-build"</span><span class="p">,</span> <span class="n">jobs</span><span class="o">=</span><span class="mi">8</span><span class="p">,</span> <span class="n">KERNEL_PLATFORM</span><span class="o">=</span><span class="s2">"zynqmp"</span><span class="p">)</span>
+
+<span class="n">ws</span><span class="o">.</span><span class="n">update</span><span class="p">()</span>
+<span class="n">ws</span><span class="o">.</span><span class="n">install_pip</span><span class="p">(</span><span class="n">profile</span><span class="o">=</span><span class="s2">"dev"</span><span class="p">)</span>
+<span class="n">ws</span><span class="o">.</span><span class="n">install_toolchains</span><span class="p">()</span>
+<span class="n">ws</span><span class="o">.</span><span class="n">foreach</span><span class="p">(</span><span class="s2">"git status --short"</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>Keyword arguments mirror cim’s long flags. Group filters accept a list:
+<code class="docutils literal notranslate"><span class="pre">include_group=[&quot;kernel&quot;,</span> <span class="pre">&quot;boot&quot;]</span></code> becomes <code class="docutils literal notranslate"><span class="pre">--include-group</span> <span class="pre">kernel,boot</span></code>.</p>
+<div class="table-wrapper colwidths-given docutils container">
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 34.0%" />
+<col style="width: 66.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Method</p></th>
+<th class="head"><p>cim command</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><a class="reference internal" href="api.html#adicim.Workspace.makefile" title="adicim.Workspace.makefile"><code class="xref py py-meth docutils literal notranslate"><span class="pre">makefile()</span></code></a></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">cim</span> <span class="pre">makefile</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="api.html#adicim.Workspace.update" title="adicim.Workspace.update"><code class="xref py py-meth docutils literal notranslate"><span class="pre">update()</span></code></a></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">cim</span> <span class="pre">update</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="api.html#adicim.Workspace.foreach" title="adicim.Workspace.foreach"><code class="xref py py-meth docutils literal notranslate"><span class="pre">foreach()</span></code></a></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">cim</span> <span class="pre">foreach</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="api.html#adicim.Workspace.add" title="adicim.Workspace.add"><code class="xref py py-meth docutils literal notranslate"><span class="pre">add()</span></code></a></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">cim</span> <span class="pre">add</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="api.html#adicim.Workspace.install_os_deps" title="adicim.Workspace.install_os_deps"><code class="xref py py-meth docutils literal notranslate"><span class="pre">install_os_deps()</span></code></a></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">cim</span> <span class="pre">install</span> <span class="pre">os-deps</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="api.html#adicim.Workspace.install_pip" title="adicim.Workspace.install_pip"><code class="xref py py-meth docutils literal notranslate"><span class="pre">install_pip()</span></code></a></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">cim</span> <span class="pre">install</span> <span class="pre">pip</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="api.html#adicim.Workspace.install_toolchains" title="adicim.Workspace.install_toolchains"><code class="xref py py-meth docutils literal notranslate"><span class="pre">install_toolchains()</span></code></a></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">cim</span> <span class="pre">install</span> <span class="pre">toolchains</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="api.html#adicim.Workspace.install_tools" title="adicim.Workspace.install_tools"><code class="xref py py-meth docutils literal notranslate"><span class="pre">install_tools()</span></code></a></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">cim</span> <span class="pre">install</span> <span class="pre">tools</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="api.html#adicim.Workspace.make" title="adicim.Workspace.make"><code class="xref py py-meth docutils literal notranslate"><span class="pre">make()</span></code></a></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">make</span></code> on the generated Makefile</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><a class="reference internal" href="api.html#adicim.Workspace.make" title="adicim.Workspace.make"><code class="xref py py-meth docutils literal notranslate"><span class="pre">make()</span></code></a> passes any other keyword as a <code class="docutils literal notranslate"><span class="pre">NAME=value</span></code> make
+variable. A variable whose name is also an option of the method, such as
+<code class="docutils literal notranslate"><span class="pre">capture</span></code>, goes in <code class="docutils literal notranslate"><span class="pre">variables={...}</span></code>.</p>
+</section>
+<section id="checks-the-typed-methods-make">
+<h2>Checks the typed methods make<a class="headerlink" href="#checks-the-typed-methods-make" title="Link to this heading"></a></h2>
+<p>cim exits with status 0 for some failures: running outside a workspace, or with an
+<code class="docutils literal notranslate"><span class="pre">sdk.yml</span></code> that does not parse. The typed <a class="reference internal" href="api.html#adicim.Workspace" title="adicim.Workspace"><code class="xref py py-class docutils literal notranslate"><span class="pre">Workspace</span></code></a> methods check
+for these before running and raise, so a returned result means the command ran in a
+real workspace.</p>
+</section>
+<section id="everything-else">
+<h2>Everything else<a class="headerlink" href="#everything-else" title="Link to this heading"></a></h2>
+<p>Subcommands without a typed method go through <a class="reference internal" href="api.html#adicim.run" title="adicim.run"><code class="xref py py-func docutils literal notranslate"><span class="pre">adicim.run()</span></code></a> or
+<a class="reference internal" href="api.html#adicim.Workspace.run" title="adicim.Workspace.run"><code class="xref py py-meth docutils literal notranslate"><span class="pre">adicim.Workspace.run()</span></code></a>, which check nothing:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">ws</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="s2">"docs"</span><span class="p">,</span> <span class="s2">"build"</span><span class="p">,</span> <span class="s2">"--format"</span><span class="p">,</span> <span class="s2">"html"</span><span class="p">)</span>
+<span class="n">adicim</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="s2">"config"</span><span class="p">,</span> <span class="s2">"--list"</span><span class="p">,</span> <span class="n">capture</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span><span class="o">.</span><span class="n">stdout</span>
+</pre></div>
+</div>
+</section>
+<section id="output">
+<h2>Output<a class="headerlink" href="#output" title="Link to this heading"></a></h2>
+<p>By default a command writes to the calling process’s own stdout and stderr. Every
+command also accepts these options:</p>
+<div class="table-wrapper colwidths-given docutils container">
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 30.0%" />
+<col style="width: 70.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Option</p></th>
+<th class="head"><p>Effect</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">stdout=</span></code>, <code class="docutils literal notranslate"><span class="pre">stderr=</span></code></p></td>
+<td><p>Send output to a file object, as with <code class="docutils literal notranslate"><span class="pre">subprocess.run</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">capture=True</span></code></p></td>
+<td><p>Collect output as text in <code class="docutils literal notranslate"><span class="pre">result.stdout</span></code> and <code class="docutils literal notranslate"><span class="pre">result.stderr</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">check=False</span></code></p></td>
+<td><p>Return the result on a non-zero exit, without raising</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">timeout=</span></code></p></td>
+<td><p>Seconds before the command is killed</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Standard input is always closed, and <code class="docutils literal notranslate"><span class="pre">--yes</span></code> is passed wherever cim has it, so a
+command never waits on a prompt.</p>
+</section>
+<section id="errors">
+<h2>Errors<a class="headerlink" href="#errors" title="Link to this heading"></a></h2>
+<div class="table-wrapper colwidths-given docutils container">
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 30.0%" />
+<col style="width: 70.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Exception</p></th>
+<th class="head"><p>Raised when</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><a class="reference internal" href="api.html#adicim.CimCommandError" title="adicim.CimCommandError"><code class="xref py py-class docutils literal notranslate"><span class="pre">CimCommandError</span></code></a></p></td>
+<td><p>cim or <code class="docutils literal notranslate"><span class="pre">make</span></code> exited non-zero. Carries <code class="docutils literal notranslate"><span class="pre">argv</span></code>, <code class="docutils literal notranslate"><span class="pre">returncode</span></code>, <code class="docutils literal notranslate"><span class="pre">stdout</span></code>
+and <code class="docutils literal notranslate"><span class="pre">stderr</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="api.html#adicim.CimNotFoundError" title="adicim.CimNotFoundError"><code class="xref py py-class docutils literal notranslate"><span class="pre">CimNotFoundError</span></code></a></p></td>
+<td><p>no usable <code class="docutils literal notranslate"><span class="pre">cim</span></code> executable could be located</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="api.html#adicim.ManifestError" title="adicim.ManifestError"><code class="xref py py-class docutils literal notranslate"><span class="pre">ManifestError</span></code></a></p></td>
+<td><p>a manifest, dependency file or marker is missing or invalid</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="api.html#adicim.CimError" title="adicim.CimError"><code class="xref py py-class docutils literal notranslate"><span class="pre">CimError</span></code></a></p></td>
+<td><p>the base class of the three above; also timeouts and failed checks</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">try</span><span class="p">:</span>
+    <span class="n">adicim</span><span class="o">.</span><span class="n">init</span><span class="p">(</span><span class="s2">"adi-linux"</span><span class="p">,</span> <span class="n">source</span><span class="o">=</span><span class="n">url</span><span class="p">,</span> <span class="n">workspace</span><span class="o">=</span><span class="n">path</span><span class="p">,</span> <span class="n">capture</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="k">except</span> <span class="n">adicim</span><span class="o">.</span><span class="n">CimCommandError</span> <span class="k">as</span> <span class="n">err</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">err</span><span class="o">.</span><span class="n">returncode</span><span class="p">,</span> <span class="n">err</span><span class="o">.</span><span class="n">stderr</span><span class="p">)</span>
+</pre></div>
+</div>
+</section>
+<section id="which-cim-runs">
+<h2>Which cim runs<a class="headerlink" href="#which-cim-runs" title="Link to this heading"></a></h2>
+<p><a class="reference internal" href="api.html#adicim.find_cim_bin" title="adicim.find_cim_bin"><code class="xref py py-func docutils literal notranslate"><span class="pre">adicim.find_cim_bin()</span></code></a> returns the executable in use. The lookup order is:</p>
+<ol class="arabic simple">
+<li><p>the <code class="docutils literal notranslate"><span class="pre">cim=</span></code> argument, where given;</p></li>
+<li><p>the <code class="docutils literal notranslate"><span class="pre">ADICIM_CIM_BIN</span></code> environment variable;</p></li>
+<li><p>the executable installed with this package;</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">cim</span></code> on <code class="docutils literal notranslate"><span class="pre">PATH</span></code>, only if it reports the same cim version and commit this
+package was built for.</p></li>
+</ol>
+<p>A different cim on <code class="docutils literal notranslate"><span class="pre">PATH</span></code> is refused with an error that names it, because an older
+cim may not accept the options this package passes. Set <code class="docutils literal notranslate"><span class="pre">ADICIM_CIM_BIN</span></code> to use it
+anyway.</p>
+</section>
+</section>
+
+
+          </div>
+              <div class="related">
+                &nbsp;
+    <a href="install.html" title="Previous document (Alt+Shift+LeftArrow)" class="prev">Install</a>
+    <a href="manifests.html" title="Next document (Alt+Shift+RightArrow)" class="next">Manifests</a>
+              </div>
+          
+        </div>
+      </div>
+  </div>
+
+  <label id="cancel-area-show-toc" for="input-show-toc"></label>
+  <label id="cancel-area-show-localtoc" for="input-show-localtoc"></label>
+    <footer>
+      &#169;2026, Analog Devices, Inc
+      
+      |
+      Made with <a href="https://www.sphinx-doc.org/">Sphinx</a>
+      &amp; <a href="https://github.com/analogdevicesinc/doctools">Doctools</a>
+      
+    </footer>
+  </body>
+</html>

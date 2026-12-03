@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+
+<html lang="en" data-content_root="./">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta content="A workflow that downloads a cim release archive and verifies its checksum can install this package instead:" name="description" />
+
+    <title>Using it in CI &#8212; pyadi-cim 1.2.8.dev0 documentation</title>
+    <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=8e8a900e" />
+    <link rel="stylesheet" type="text/css" href="_static/app.min.css?v=7db40558" />
+    <link rel="stylesheet" type="text/css" href="_static/css/diagrams.css?v=3f15f45d" />
+    <script async="async" src="_static/app.umd.js?v=2fe15c61"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="Limits" href="limits.html" />
+    <link rel="prev" title="Manifests" href="manifests.html" />
+   
+  
+  
+  
+  <meta name="repository" content="pyadi-cim">
+  <meta name="version" content="1.2.8.dev0">
+  
+    <meta name="page_source_suffix" content=".rst">
+  
+  
+  
+
+
+<style>
+  body {
+    
+  }
+
+  body.dark {
+    
+  }
+
+  @media (prefers-color-scheme: dark) {
+    body:not(.light) {
+      
+    }
+  }
+</style>
+  </head>
+  
+    <body>
+  
+  <input type="checkbox" id="input-show-toc">
+  <input type="checkbox" id="input-show-localtoc">
+  <input type="checkbox" id="input-show-repotoc">
+
+  
+  <div class="search-area">
+    <form action="" method="get">
+      <input type="text" name="q" aria-labelledby="search-documentation" value="" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" role="search" placeholder="Search"/>
+      <button class="icon"></button>
+    </form>
+  </div>
+  
+
+  <header>
+    <div id="left">
+      <label id="show-sidebar" class="icon" for="input-show-toc" title="Show/hide index"></label>
+    </div>
+    <div id="right">
+      <span>
+        <a id="logo-org" href="https://developer.analog.com/" aria-label="Analog Devices Inc. landing page"></a>
+        <div class="vertical-divider"></div>
+        
+        <label id="show-repotoc" for="input-show-repotoc" title="Show/hide docs">Documentation</label>
+        
+        <a id="logo" href="index.html">
+          <div>pyadi-cim</div>
+        </a>
+      </span>
+      <span class="reverse">
+        <label id="show-localtoc" class="icon" for="input-show-localtoc" title="Show/hide contents"></label>
+      </span>
+    </div>
+  </header>
+
+
+  <div class="repotoc-tree overlay">
+    <root/>
+
+  </div>
+    <div class="localtoc">
+      <div class="tocwrapper">
+        <div class="header localtoc-header">
+          <a id="scroll-up" href="#top-anchor" title="Back to top"></a>
+        </div>
+        <nav>
+          <ul>
+<li><a class="reference internal" href="#">Using it in CI</a><ul>
+<li><a class="reference internal" href="#from-shell-steps-to-python">From shell steps to Python</a></li>
+<li><a class="reference internal" href="#keeping-runs-hermetic">Keeping runs hermetic</a></li>
+</ul>
+</li>
+</ul>
+
+        </nav>
+      </div>
+    </div>
+
+  
+      <div class="sphinxsidebar" role="navigation" aria-label="Main">
+        <div class="sphinxsidebarwrapper">
+    <a id="no-logo" href="index.html">
+      pyadi-cim
+    </a><input id="input-switch-toc" type="checkbox">
+<label id="show-repotoc" for="input-switch-toc">
+All content
+</label>
+<label id="show-toc" for="input-switch-toc">
+Content on this topic
+</label>
+<div class="repotoc-tree">
+  <root/>
+
+</div>
+<div class="toc-tree">
+  <p class="caption" role="heading">
+  <span class="caption-text">User guide</span>
+</p>
+
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="install.html">Install</a></li>
+<li class="toctree-l1"><a class="reference internal" href="commands.html">Commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="manifests.html">Manifests</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">Using it in CI</a></li>
+<li class="toctree-l1"><a class="reference internal" href="limits.html">Limits</a></li>
+</ul>
+
+<p class="caption" role="heading">
+  <span class="caption-text">Reference</span>
+</p>
+
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="api.html">API reference</a></li>
+<li class="toctree-l1"><a class="reference internal" href="development.html">Development</a></li>
+</ul>
+
+
+</div>
+        </div>
+      </div>
+
+  <div class="document">
+      <div class="documentwrapper">
+        <div class="bodywrapper" id="top-anchor">
+          <div class="body-header">
+  <nav class="breadcrumb empty"><ol></ol></nav>
+</div>
+          <div class="body" role="main">
+            
+  <section id="using-it-in-ci">
+<h1>Using it in CI<a class="headerlink" href="#using-it-in-ci" title="Link to this heading"></a></h1>
+<p>A workflow that downloads a cim release archive and verifies its checksum can
+install this package instead:</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="go">pip install pyadi-cim==&lt;version&gt;</span>
+<span class="go">cim --version</span>
+</pre></div>
+</div>
+<p>The executable lands in the same <code class="docutils literal notranslate"><span class="pre">bin/</span></code> directory as <code class="docutils literal notranslate"><span class="pre">python</span></code>, so existing calls
+to <code class="docutils literal notranslate"><span class="pre">cim</span></code> keep working, and the version is pinned in the same place as every other
+Python dependency.</p>
+<section id="from-shell-steps-to-python">
+<h2>From shell steps to Python<a class="headerlink" href="#from-shell-steps-to-python" title="Link to this heading"></a></h2>
+<p>A script that builds cim command lines by hand, for example:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">subprocess</span><span class="o">.</span><span class="n">run</span><span class="p">([</span><span class="n">cim</span><span class="p">,</span> <span class="s2">"init"</span><span class="p">,</span> <span class="s2">"--target"</span><span class="p">,</span> <span class="s2">"adi-linux"</span><span class="p">,</span> <span class="s2">"--source"</span><span class="p">,</span> <span class="n">source</span><span class="p">,</span>
+                <span class="s2">"--version"</span><span class="p">,</span> <span class="n">commit</span><span class="p">,</span> <span class="s2">"--workspace"</span><span class="p">,</span> <span class="nb">str</span><span class="p">(</span><span class="n">workspace</span><span class="p">),</span> <span class="s2">"--yes"</span><span class="p">],</span> <span class="n">check</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="n">subprocess</span><span class="o">.</span><span class="n">run</span><span class="p">([</span><span class="n">cim</span><span class="p">,</span> <span class="s2">"makefile"</span><span class="p">],</span> <span class="n">cwd</span><span class="o">=</span><span class="n">workspace</span><span class="p">,</span> <span class="n">check</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="n">subprocess</span><span class="o">.</span><span class="n">run</span><span class="p">([</span><span class="s2">"make"</span><span class="p">,</span> <span class="s2">"sdk-build"</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"KERNEL_PLATFORM=</span><span class="si">{</span><span class="n">platform</span><span class="si">}</span><span class="s2">"</span><span class="p">],</span> <span class="n">cwd</span><span class="o">=</span><span class="n">workspace</span><span class="p">,</span> <span class="n">check</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>becomes:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">ws</span> <span class="o">=</span> <span class="n">adicim</span><span class="o">.</span><span class="n">init</span><span class="p">(</span><span class="s2">"adi-linux"</span><span class="p">,</span> <span class="n">source</span><span class="o">=</span><span class="n">source</span><span class="p">,</span> <span class="n">version</span><span class="o">=</span><span class="n">commit</span><span class="p">,</span> <span class="n">workspace</span><span class="o">=</span><span class="n">workspace</span><span class="p">)</span>
+<span class="n">ws</span><span class="o">.</span><span class="n">makefile</span><span class="p">()</span>
+<span class="n">ws</span><span class="o">.</span><span class="n">make</span><span class="p">(</span><span class="s2">"sdk-build"</span><span class="p">,</span> <span class="n">KERNEL_PLATFORM</span><span class="o">=</span><span class="n">platform</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>To keep a job’s standard output clean for its own results, send cim’s output
+elsewhere:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">sys</span>
+
+<span class="n">ws</span> <span class="o">=</span> <span class="n">adicim</span><span class="o">.</span><span class="n">init</span><span class="p">(</span><span class="s2">"adi-linux"</span><span class="p">,</span> <span class="n">source</span><span class="o">=</span><span class="n">source</span><span class="p">,</span> <span class="n">workspace</span><span class="o">=</span><span class="n">workspace</span><span class="p">,</span> <span class="n">stdout</span><span class="o">=</span><span class="n">sys</span><span class="o">.</span><span class="n">stderr</span><span class="p">)</span>
+</pre></div>
+</div>
+</section>
+<section id="keeping-runs-hermetic">
+<h2>Keeping runs hermetic<a class="headerlink" href="#keeping-runs-hermetic" title="Link to this heading"></a></h2>
+<p>cim reads its user configuration and default mirror location from the home
+directory. To keep a job independent of the runner’s state, point <code class="docutils literal notranslate"><span class="pre">HOME</span></code> at a
+scratch directory through <code class="docutils literal notranslate"><span class="pre">env</span></code>; the workspace keeps that environment for later
+commands:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">ws</span> <span class="o">=</span> <span class="n">adicim</span><span class="o">.</span><span class="n">init</span><span class="p">(</span><span class="s2">"adi-linux"</span><span class="p">,</span> <span class="n">source</span><span class="o">=</span><span class="n">source</span><span class="p">,</span> <span class="n">workspace</span><span class="o">=</span><span class="n">workspace</span><span class="p">,</span>
+                 <span class="n">no_mirror</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">env</span><span class="o">=</span><span class="p">{</span><span class="s2">"HOME"</span><span class="p">:</span> <span class="nb">str</span><span class="p">(</span><span class="n">scratch_home</span><span class="p">)})</span>
+</pre></div>
+</div>
+</section>
+</section>
+
+
+          </div>
+              <div class="related">
+                &nbsp;
+    <a href="manifests.html" title="Previous document (Alt+Shift+LeftArrow)" class="prev">Manifests</a>
+    <a href="limits.html" title="Next document (Alt+Shift+RightArrow)" class="next">Limits</a>
+              </div>
+          
+        </div>
+      </div>
+  </div>
+
+  <label id="cancel-area-show-toc" for="input-show-toc"></label>
+  <label id="cancel-area-show-localtoc" for="input-show-localtoc"></label>
+    <footer>
+      &#169;2026, Analog Devices, Inc
+      
+      |
+      Made with <a href="https://www.sphinx-doc.org/">Sphinx</a>
+      &amp; <a href="https://github.com/analogdevicesinc/doctools">Doctools</a>
+      
+    </footer>
+  </body>
+</html>
